@@ -8,6 +8,8 @@ import { listView, shootView, shootForm } from './views/shoots.js';
 import { clientsView, clientsList, filter, resetFilter, clientView, clientForm } from './views/clients.js';
 import { scriptsView, packageForm, scriptForm } from './views/scripts.js';
 import { calcView, calcUpdate, calcLink } from './views/calc.js';
+import { dupsView } from './views/dups.js';
+import { typeMoves, sameClients, sameShoots, joined, dupCount } from './dups.js';
 import { statsView } from './views/stats.js';
 import { settingsView } from './views/settings.js';
 
@@ -24,7 +26,7 @@ function route() {
   if (a === 'client') return id === 'new' || mode === 'edit' ? clientForm(d, id) : clientView(d, id);
   if (a === 'package') return packageForm(d, id, q);
   if (a === 'script') return scriptForm(d, id, q);
-  return ({ calendar: calendarView, shoots: listView, clients: clientsView, scripts: scriptsView, calc: calcView, stats: statsView, settings: settingsView }[a] || todayView)(d, id, q);
+  return ({ calendar: calendarView, shoots: listView, clients: clientsView, scripts: scriptsView, calc: calcView, stats: statsView, dups: dupsView, settings: settingsView }[a] || todayView)(d, id, q);
 }
 function render() {
   const same = lastHash === location.hash, y = scrollY; lastHash = location.hash; dirtyForm = false;
@@ -44,8 +46,16 @@ function showSync() {
 }
 store.setListener((what) => {
   if (what === 'sync') { showSync(); if (store.sync.state === 'error') toast(store.sync.error); return; }
-  if (!dirtyForm) render();
+  tidyTypes().then(() => { if (!dirtyForm) render(); });
 });
+
+// --- повторы ---
+async function moveType(from, to) {
+  for (const col of ['shoots', 'packages', 'scripts']) for (const x of alive(store.data[col])) if (x.typeId === from) await store.save(col, { id: x.id, typeId: to });
+  if (byId(store.data.types, from)) await store.remove('types', from);
+}
+async function tidyTypes() { for (const m of typeMoves(store.data)) await moveType(m.from, m.to); }
+async function joinShoots(a, b) { await store.save('shoots', joined(a, b)); await store.remove('shoots', b.id); }
 
 // --- нажатия ---
 async function setStage(id, stage) {
@@ -63,6 +73,18 @@ const actions = {
   async uncomment(b) { const s = byId(store.data.shoots, b.dataset.id); if (confirm('Удалить комментарий?')) { await store.save('shoots', { id: s.id, comments: s.comments.filter((p) => p.id !== b.dataset.com) }); render(); } },
   async cancel(b) { const s = byId(store.data.shoots, b.dataset.id); await store.save('shoots', { id: s.id, cancelled: !s.cancelled }); render(); },
   async del(b) { if (!confirm('Удалить?')) return; await store.remove(b.dataset.col, b.dataset.id); if (b.dataset.to) go(b.dataset.to); else render(); },
+  async 'dups-all'() {
+    if (!confirm('Объединить точные повторы?')) return;
+    for (const [keep, ...rest] of sameClients(store.data)) for (const c of rest) {
+      await store.save('clients', joined(byId(store.data.clients, keep.id), c));
+      for (const s of alive(store.data.shoots)) if (s.clientId === c.id) await store.save('shoots', { id: s.id, clientId: keep.id });
+      await store.remove('clients', c.id);
+    }
+    for (let p; (p = sameShoots(store.data).sure[0]);) await joinShoots(...p);
+    render(); toast('Готово');
+  },
+  async 'dup-join'(b) { if (!confirm('Объединить эти съёмки?')) return; await joinShoots(byId(store.data.shoots, b.dataset.a), byId(store.data.shoots, b.dataset.b)); render(); },
+  async 'dup-keep'(b) { const s = byId(store.data.shoots, b.dataset.a); await store.save('shoots', { id: s.id, notDup: [...(s.notDup || []), b.dataset.b] }); render(); },
   'clients-reset'() { resetFilter(); render(); },
   async sync() { await store.syncNow(); render(); if (store.sync.state === 'ok') toast('Всё обновлено'); },
   async export() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await store.exportBox())], { type: 'application/json' })); a.download = `studio-${todayISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
@@ -78,7 +100,7 @@ async function findClient(name) {
   return c || store.save('clients', { name: n });
 }
 const forms = {
-  async unlock(v) { try { await store.unlock(v.password, !!v.remember); } catch { throw new Error('Пароль не подошёл'); } render(); },
+  async unlock(v) { try { await store.unlock(v.password, !!v.remember); } catch { throw new Error('Пароль не подошёл'); } await tidyTypes(); render(); },
   async setup(v) { if (v.password !== v.again) throw new Error('Пароли не совпали'); await store.create(v.password); go('#/settings'); },
   async 'setup-code'(v) { await store.connectByCode(v.password, v.code); go('#/today'); render(); },
   async recover(v) {
@@ -92,7 +114,7 @@ const forms = {
   },
   async connect(v) { await store.connect(v.password, { repo: v.repo.trim(), token: v.token.trim() }); render(); toast('Подключено'); },
   async code(v) { const c = await store.connectCode(v.password); await copy(c); },
-  async import(v) { let j; try { j = JSON.parse(await v.file.text()); } catch { throw new Error('Не получилось прочитать файл'); } await store.importFile(j, v.password); const n = alive(store.data.shoots).length; if (n) go('#/stats'); else render(); toast(`Загружено. Съёмок в базе: ${n}`); },
+  async import(v) { let j; try { j = JSON.parse(await v.file.text()); } catch { throw new Error('Не получилось прочитать файл'); } await store.importFile(j, v.password); await tidyTypes(); const n = alive(store.data.shoots).length; if (dupCount(store.data)) go('#/dups'); else if (n) go('#/stats'); else render(); toast(`Загружено. Съёмок в базе: ${n}`); },
   async shoot(v, f) {
     const old = byId(store.data.shoots, f.dataset.id), prev = old && byId(store.data.clients, old.clientId);
     const c = prev && prev.name === v.client.trim() ? prev : await findClient(v.client);
@@ -110,6 +132,7 @@ const forms = {
   },
   async comment(v, f) { const s = byId(store.data.shoots, f.dataset.id); await store.save('shoots', { id: s.id, comments: [...(s.comments || []), { id: store.uid(), date: todayISO(), text: v.text.trim() }] }); render(); },
   async calc(v, f) { go(calcLink(f)); },
+  async 'type-join'(v) { if (!v.from || !v.to || v.from === v.to) throw new Error('Выбери два разных вида'); await moveType(v.from, v.to); render(); toast('Объединено'); },
   async task(v) { await store.save('tasks', v); render(); toast('Добавлено'); },
   async package(v, f) { await store.save('packages', { ...(f.dataset.id && { id: f.dataset.id }), ...v, price: num(v.price), hours: num(v.hours) }); go('#/scripts'); },
   async script(v, f) { await store.save('scripts', { ...(f.dataset.id && { id: f.dataset.id }), ...v }); go('#/scripts?t=texts'); },
@@ -156,4 +179,4 @@ addEventListener('hashchange', render);
 addEventListener('online', () => store.syncNow());
 document.addEventListener('visibilitychange', () => { if (store.data) { store.syncNow(); if (!document.hidden && !dirtyForm) render(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-(async () => { vault = await store.hasVault(); if (vault) await store.unlockRemembered(); render(); })();
+(async () => { vault = await store.hasVault(); if (vault && await store.unlockRemembered()) await tidyTypes(); render(); })();

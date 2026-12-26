@@ -1,5 +1,6 @@
 import { html, head, icon, empty } from '../ui.js';
 import { reminders, todayISO, fmtDate, addDays, alive, byId, moneyOf, settingsOf, scriptsFor, fillScript, STAGES } from '../logic.js';
+import { dupCount } from '../dups.js';
 import { hasRecovery } from '../store.js';
 import { shootCard } from './shoots.js';
 
@@ -12,6 +13,7 @@ export function todayView(d) {
   const wait = live.filter((s) => s.stage !== 'lead').reduce((a, s) => a + moneyOf(s).left, 0);
   return html`${head('Сегодня', topRight())}<p class="date">${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
   ${hasRecovery() ? '' : html`<a class="card remind l2" href="#/settings"><b>Создай код восстановления</b><p>Он вернёт доступ, если забудешь пароль.</p></a>`}
+  ${dupCount(d) ? html`<a class="card remind l2" href="#/dups"><b>Нашлись повторы: ${dupCount(d)}</b><p>Посмотри и объедини одинаковые съёмки и клиентов.</p></a>` : ''}
   <h2>Напоминания</h2>
   ${list.length ? html`<div class="list">${list.map((r) => remind(d, r))}</div>` : empty('На сегодня всё сделано.')}
   <details class="add"><summary>Добавить дело или встречу</summary>${taskForm(today)}</details>

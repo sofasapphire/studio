@@ -1,5 +1,6 @@
 import { html, head, icon, empty } from '../ui.js';
 import { reminders, todayISO, fmtDate, addDays, alive, byId, moneyOf, settingsOf, scriptsFor, fillScript, STAGES } from '../logic.js';
+import { hasRecovery } from '../store.js';
 import { shootCard } from './shoots.js';
 
 export const topRight = () => html`<span id="sync"></span><a class="ib" href="#/settings" aria-label="Настройки">${icon('gear')}</a>`;
@@ -10,6 +11,7 @@ export function todayView(d) {
   const got = live.reduce((a, s) => a + (s.payments || []).filter((p) => (p.date || '').startsWith(month)).reduce((x, p) => x + Number(p.amount), 0), 0);
   const wait = live.filter((s) => s.stage !== 'lead').reduce((a, s) => a + moneyOf(s).left, 0);
   return html`${head('Сегодня', topRight())}<p class="date">${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+  ${hasRecovery() ? '' : html`<a class="card remind l2" href="#/settings"><b>Создай код восстановления</b><p>Он вернёт доступ, если забудешь пароль.</p></a>`}
   <h2>Напоминания</h2>
   ${list.length ? html`<div class="list">${list.map((r) => remind(d, r))}</div>` : empty('На сегодня всё сделано.')}
   <details class="add"><summary>Добавить дело или встречу</summary>${taskForm(today)}</details>

@@ -27,8 +27,11 @@ export const uid = () => crypto.randomUUID();
 export const hasVault = async () => !!(await get('box'));
 
 let writes = Promise.resolve();
+// В файле рядом с данными лежит rec: пароль, зашифрованный кодом восстановления.
+const headerOf = (box) => ({ v: box.v, iter: box.iter, salt: box.salt, ...(box.rec && { rec: box.rec }) });
+const sealed = async (d) => { const box = await seal(key, header, d); if (header.rec) box.rec = header.rec; return box; };
 const persist = () => {
-  const run = async () => put('box', await seal(key, header, data));
+  const run = async () => put('box', await sealed(data));
   writes = writes.then(run, run);
   return writes;
 };
@@ -40,7 +43,7 @@ export async function create(password) {
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 }
 async function load(k, box) {
-  data = await open(k, box); key = k; header = { v: box.v, iter: box.iter, salt: box.salt };
+  data = await open(k, box); key = k; header = headerOf(box);
   const c = await get('conn'); conn = c ? await open(key, c) : null;
   syncNow();
 }
@@ -64,7 +67,8 @@ export async function connect(password, c) {
   const remote = await readFile(c, FILE);
   let next = data || emptyData(), h = header, k = key;
   if (remote) {
-    h = { v: remote.json.v, iter: remote.json.iter, salt: remote.json.salt };
+    h = headerOf(remote.json);
+    if (header && header.rec && header.salt === h.salt && header.rec.at > (h.rec ? h.rec.at : 0)) h.rec = header.rec;
     k = await deriveKey(password, h);
     let theirs; try { theirs = await open(k, remote.json); } catch { throw new Error('Пароль не подошёл к данным в репозитории'); }
     next = merge(next, theirs);
@@ -97,12 +101,14 @@ async function cycle(attempt = 0) {
   if (remote) {
     if (remote.json.salt !== header.salt) throw new Error('В репозитории данные с другим паролем');
     theirs = await open(key, remote.json);
+    if (remote.json.rec && remote.json.rec.at > (header.rec ? header.rec.at : 0)) header.rec = remote.json.rec;
   }
+  const recNew = (header.rec ? header.rec.at : 0) !== (remote && remote.json.rec ? remote.json.rec.at : 0);
   const merged = merge(data, theirs), changed = !same(merged, merge(data, emptyData())), started = version;
   data = merged; await persist();
   if (changed) onChange('data');
-  if (!remote || !same(merged, merge(theirs, emptyData()))) {
-    try { await writeFile(conn, FILE, await seal(key, header, merged), remote && remote.sha); } catch (e) {
+  if (!remote || recNew || !same(merged, merge(theirs, emptyData()))) {
+    try { await writeFile(conn, FILE, await sealed(merged), remote && remote.sha); } catch (e) {
       if ((e.status === 409 || e.status === 422) && attempt < 4) return cycle(attempt + 1);
       throw e;
     }
@@ -132,6 +138,25 @@ export async function save(collection, record) {
   return next;
 }
 export const remove = (collection, id) => save(collection, { id, deleted: true });
+
+// --- код восстановления: 24 знака, 120 случайных бит ---
+const ABC = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const cleanCode = (c) => c.toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '');
+export const hasRecovery = () => !!(header && header.rec);
+export async function makeRecovery(password) {
+  try { await open(await deriveKey(password, header), await get('box')); } catch { throw new Error('Пароль не подошёл'); }
+  const code = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => ABC[b % 32]).join(''), h = newHeader();
+  header.rec = { ...(await seal(await deriveKey(code, h), h, { password })), at: Date.now() };
+  version++; await persist(); await syncNow();
+  return code.match(/.{4}/g).join('-');
+}
+// Без conn ищем на этом устройстве, с conn — в закрытом репозитории.
+export async function recoverPassword(code, c) {
+  let box;
+  if (c) { await checkRepo(c); const r = await readFile(c, FILE); if (!r) throw new Error('В репозитории ещё нет данных'); box = r.json; } else box = await get('box');
+  if (!box.rec) throw new Error('Код восстановления не был создан');
+  try { return (await open(await deriveKey(cleanCode(code), box.rec), box.rec)).password; } catch { throw new Error('Код не подошёл'); }
+}
 
 export const exportBox = () => get('box');
 export async function importFile(json, password) {

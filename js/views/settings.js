@@ -1,12 +1,13 @@
 import { html, head, field } from '../ui.js';
 import { settingsOf, typesOf } from '../logic.js';
-import { isConnected, repoName, sync } from '../store.js';
+import { hasRecovery, isConnected, repoName, sync } from '../store.js';
 const n = (l, k, st) => field(l, k, st[k], { type: 'number', mode: 'numeric', min: 0 });
 const pw = html`<label class="field"><span>Пароль системы</span><input type="password" name="password" required autocomplete="current-password"></label>`;
 const connectForm = (repo, title, hint) => html`<form data-form="connect" class="panel"><h2>${title}</h2><p class="hint">${hint}</p>${field('Закрытый репозиторий', 'repo', repo, { required: true })}<label class="field"><span>Ключ доступа GitHub</span><input type="password" name="token" required autocomplete="off"></label>${pw}<button class="btn small">Подключить</button><p class="err" role="alert"></p></form>`;
 export function settingsView(d) {
   const st = settingsOf(d), lv = [0, 1, 2].map((i) => st.loyalty[i] || {});
   return html`${head('Настройки', '', '#/today')}
+  <section class="panel"><h2>Код восстановления</h2><p class="hint">${hasRecovery() ? 'Код создан. Если он потерялся, сделай новый, старый перестанет действовать.' : 'Если пароль забудется, этот код его покажет. Без кода данные не вернуть.'}</p><form data-form="recovery">${pw}<button class="btn small">${hasRecovery() ? 'Создать новый код' : 'Создать код'}</button><p class="err" role="alert"></p></form></section>
   <form data-form="settings" class="panel"><h2>Правила</h2>${field('Валюта', 'currency', st.currency)}${n('Предоплата, %', 'prepayPercent', st)}${n('Срок отдачи фото, дней', 'deliveryDays', st)}
     <h3>Напоминать</h3>${n('Об отдаче фото, за сколько дней', 'deliveryWarn', st)}${n('О памятке, за сколько дней до съёмки', 'prepDays', st)}${n('Клиенту скачать фото, через дней после отдачи', 'downloadAfter', st)}${n('И повторять каждые, дней', 'downloadRepeat', st)}${n('Попросить отзыв, через дней после скачивания', 'reviewAfter', st)}
     <h3>Скидка постоянным клиентам</h3>${lv.map((l, i) => html`<div class="two">${field('После съёмок', 'from' + i, l.from, { type: 'number', mode: 'numeric', min: 1 })}${field('Скидка, %', 'percent' + i, l.percent, { type: 'number', mode: 'decimal', min: 0 })}</div>`)}<button class="btn">Сохранить</button></form>

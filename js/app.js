@@ -1,7 +1,7 @@
 import * as store from './store.js';
 import { html, $, toast, copy, icon, nick } from './ui.js';
 import { byId, alive, todayISO, stageIndex, loyaltyOf, settingsOf, fmtDate, moneyOf, plural } from './logic.js';
-import { unlockView, setupView } from './views/lock.js';
+import { unlockView, setupView, forgotView, recoveredView } from './views/lock.js';
 import { todayView } from './views/today.js';
 import { calendarView } from './views/calendar.js';
 import { listView, shootView, shootForm } from './views/shoots.js';
@@ -10,7 +10,7 @@ import { scriptsView, packageForm, scriptForm } from './views/scripts.js';
 import { settingsView } from './views/settings.js';
 
 const main = $('#main'), nav = $('#nav');
-let vault = false, dirtyForm = false, lastHash = '';
+let vault = false, dirtyForm = false, lastHash = '', found = null;
 const go = (h) => { if (location.hash === h) render(); else location.hash = h; };
 
 nav.innerHTML = html`${[['today', 'Сегодня', 'today'], ['calendar', 'Календарь', 'cal'], ['shoot/new', 'Новая съёмка', 'plus'], ['clients', 'Клиенты', 'people'], ['scripts', 'Скрипты', 'chat']]
@@ -27,6 +27,7 @@ function route() {
 function render() {
   const same = lastHash === location.hash, y = scrollY; lastHash = location.hash; dirtyForm = false;
   nav.hidden = !store.data;
+  if (!store.data && location.hash === '#/forgot') { main.innerHTML = forgotView(vault); return; }
   if (!store.data) { main.innerHTML = vault ? unlockView() : setupView(location.hash.includes('/code')); return; }
   main.innerHTML = route();
   const a = location.hash.replace(/^#\//, '').split(/[/?]/)[0] || 'today', tab = { shoots: 'calendar', shoot: location.hash.includes('new') ? 'shoot/new' : 'calendar', client: 'clients', package: 'scripts', script: 'scripts' }[a] || a;
@@ -76,6 +77,15 @@ const forms = {
   async unlock(v) { try { await store.unlock(v.password, !!v.remember); } catch { throw new Error('Пароль не подошёл'); } render(); },
   async setup(v) { if (v.password !== v.again) throw new Error('Пароли не совпали'); await store.create(v.password); go('#/settings'); },
   async 'setup-code'(v) { await store.connectByCode(v.password, v.code); go('#/today'); render(); },
+  async recover(v) {
+    const conn = v.repo ? { repo: v.repo.trim(), token: v.token.trim() } : null;
+    found = { conn, password: await store.recoverPassword(v.code, conn) }; main.innerHTML = recoveredView(found.password);
+  },
+  async recovered() { const { conn, password } = found; if (conn) await store.connect(password, conn); else await store.unlock(password, false); found = null; go('#/today'); render(); },
+  async recovery(v, f) {
+    const code = await store.makeRecovery(v.password), box = f.closest('.panel');
+    box.innerHTML = html`<h2>Твой код восстановления</h2><p class="msg code">${code}</p><button class="btn small" data-act="copy">Скопировать</button><p class="hint">Показываю один раз. Сохрани его отдельно от пароля: в заметке на телефоне или на бумаге.</p>`;
+  },
   async connect(v) { await store.connect(v.password, { repo: v.repo.trim(), token: v.token.trim() }); render(); toast('Подключено'); },
   async code(v) { const c = await store.connectCode(v.password); await copy(c); },
   async import(v) { let j; try { j = JSON.parse(await v.file.text()); } catch { throw new Error('Не получилось прочитать файл'); } await store.importFile(j, v.password); render(); toast('Загружено'); },

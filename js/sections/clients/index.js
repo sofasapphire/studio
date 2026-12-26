@@ -4,7 +4,7 @@ import { $, html, nick } from '../../core/ui.js';
 import { go, render } from '../../core/router.js';
 import { relink } from '../dups/index.js';
 import { findReferrer, clientName } from '../../core/people.js';
-import { byId, isReferral } from '../../rules/index.js';
+import { byId, isReferral, withName } from '../../rules/index.js';
 import { clientsView, clientForm, clientsList, filter, resetFilter, paging, PAGE } from './view.js';
 import { clientCard, links, refLink, MAX_PEOPLE } from './card.js';
 // Поля карточки сохраняются сами через полсекунды после ввода; экран не перерисовывается, чтобы не сбить курсор.
@@ -33,8 +33,8 @@ async function addInto(intoId, c) {
   return to;
 }
 // Всё, что было связано с карточкой, переходит к другой, а сама карточка убирается.
-async function moveAll(c, to) {
-  for (const s of store.data.shoots.filter((x) => !x.deleted && x.clientId === c.id)) await store.save('shoots', { id: s.id, clientId: to.id, who: s.who || c.name });
+async function moveAll(c, to, named) {
+  for (const s of store.data.shoots.filter((x) => !x.deleted && x.clientId === c.id)) await store.save('shoots', { id: s.id, clientId: to.id, ...(named ? { about: withName(s.about, c.name) } : { who: s.who || c.name }) });
   if (to.referredBy === c.id) await store.save('clients', { id: to.id, referredBy: '' });
   await relink(['tasks'], 'clientId', c.id, to.id); await relink(['clients'], 'referredBy', c.id, to.id); await relink(['certs'], 'buyerId', c.id, to.id); await relink(['certs'], 'recipientId', c.id, to.id); await store.remove('clients', c.id); go(`#/client/${to.id}`);
 }
@@ -42,10 +42,10 @@ async function moveAll(c, to) {
 async function moveToOrg(id, orgId) {
   const c = byId(store.data.clients, id), to = byId(store.data.clients, orgId); if (!to) throw new Error('Выбери организацию');
   const n = store.data.shoots.filter((x) => !x.deleted && x.clientId === id).length;
-  if (!confirm(`Отнести «${c.name}» к организации «${to.name}»? Съёмок перейдёт: ${n}. Отдельной карточки больше не будет, имя останется в съёмках.`)) return false;
+  if (!confirm(`Отнести «${c.name}» к организации «${to.name}»? Съёмок перейдёт: ${n}. Отдельной карточки больше не будет, название уйдёт в описание съёмок.`)) return false;
   const who = (p) => [p.phone, p.telegram || p.nick, p.instagram, p.birthday && `день рождения ${p.birthday.split('-').reverse().join('.')}`], extra = [c.about, ...who(c), ...(c.people || []).map((p) => [p.name, ...who(p)].filter(Boolean).join(' ')), c.terms, c.note, c.source && `откуда: ${c.source}`].filter(Boolean).join('; ');
   if (extra) await store.save('clients', { id: to.id, note: [to.note, `${c.name}: ${extra}`].filter(Boolean).join('\n') });
-  await moveAll(c, to); return true;
+  await moveAll(c, to, true); return true;
 }
 export default {
   routes: { clients: clientsView, client: (d, id, q, mode) => (id === 'new' || mode === 'edit' ? clientForm(d, id, q) : clientCard(d, id)) },

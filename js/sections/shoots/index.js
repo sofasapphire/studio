@@ -27,7 +27,7 @@ function hints(f) {
   const d = store.data, day = f.date.value, others = alive(d.shoots).filter((s) => !s.cancelled && s.date === day && day && s.id !== f.dataset.id);
   $('#date-hint').textContent = others.length ? `В этот день уже есть: ${others.map((s) => [(byId(d.clients, s.clientId) || {}).name, s.time].filter(Boolean).join(' в ')).join(', ')}` : '';
   const hit = findClient(d, f.client.value), c = hit.client, l = c && loyaltyOf(d, c.id, f.dataset.id);
-  $('#client-hint').textContent = l && (l.count || l.percent) ? `Уже ${[l.shoots && `${l.shoots} ${plural(l.shoots, 'съёмка', 'съёмки', 'съёмок')}`, l.certs && `куплено сертификатов: ${l.certs}`].filter(Boolean).join(', ') || 'есть своя скидка'}, скидка ${l.percent}%` : hit.inside && hit.inside.length ? `Такое имя есть в карточке «${hit.inside[0].name}». Если это тот же человек, выбери его из списка` : '';
+  $('#client-hint').textContent = l && (l.count || l.percent) ? `Уже ${[l.shoots && `${l.shoots} ${plural(l.shoots, 'съёмка', 'съёмки', 'съёмок')}`, l.certs && `куплено сертификатов: ${l.certs}`, l.refs && `пришли по рекомендации: ${l.refs}`].filter(Boolean).join(', ') || 'есть своя скидка'}, скидка ${l.percent}%` : hit.inside && hit.inside.length ? `Такое имя есть в карточке «${hit.inside[0].name}». Если это тот же человек, выбери его из списка` : '';
   return l;
 }
 export default {

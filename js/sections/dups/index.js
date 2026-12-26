@@ -10,7 +10,7 @@ export async function tidyTypes() { for (const m of typeMoves(store.data)) await
 async function joinShoots(a, b) { await store.save('shoots', joined(a, b)); await relink(['tasks', 'certs'], 'shootId', b.id, a.id); await store.remove('shoots', b.id); }
 async function joinClients(keepId, c) {
   await store.save('clients', joined(byId(store.data.clients, keepId), c));
-  await relink(['shoots', 'tasks'], 'clientId', c.id, keepId); await relink(['certs'], 'buyerId', c.id, keepId); await relink(['certs'], 'recipientId', c.id, keepId); await store.remove('clients', c.id);
+  await relink(['shoots', 'tasks'], 'clientId', c.id, keepId); await relink(['clients'], 'referredBy', c.id, keepId); await relink(['certs'], 'buyerId', c.id, keepId); await relink(['certs'], 'recipientId', c.id, keepId); await store.remove('clients', c.id);
 }
 export default {
   routes: { dups: dupsView }, nav: { dups: 'settings' },

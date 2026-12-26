@@ -4,7 +4,14 @@ import { alive, byId, norm } from '../rules/index.js';
 import * as store from './store.js';
 export const clientName = (d, id) => (byId(d.clients, id) || {}).name || '';
 const label = (p, c) => `${p.name} (${c.name})`;
-export const clientField = (d, title, name, id, o = {}) => html`${field(title, name, clientName(d, id) || o.text, { ph: 'Имя', list: 'people', ...o })}<datalist id="people">${alive(d.clients).flatMap((c) => [c.name, ...(c.people || []).map((p) => label(p, c))]).map((x) => html`<option value="${x}">`)}</datalist>`;
+export const peopleList = (d) => html`<datalist id="people">${alive(d.clients).flatMap((c) => [c.name, ...(c.people || []).map((p) => label(p, c))]).map((x) => html`<option value="${x}">`)}</datalist>`;
+export const clientField = (d, title, name, id, o = {}) => html`${field(title, name, clientName(d, id) || o.text, { ph: 'Имя', list: 'people', ...o })}${peopleList(d)}`;
+// Рекомендатель по имени: { id } или { error }. Новых клиентов не создаёт, чтобы опечатка не стала карточкой.
+export function findReferrer(d, text, selfId, prevId) {
+  const n = norm(text); if (!n) return { id: '' }; if (prevId && norm(clientName(d, prevId)) === n) return { id: prevId };
+  const hit = findClient(d, text), c = hit.client || (hit.inside && hit.inside.length === 1 && hit.inside[0]);
+  return !c ? { error: 'Такого клиента нет в картотеке. Выбери имя из списка' } : c.id === selfId ? { error: 'Здесь нужен другой клиент' } : { id: c.id };
+}
 // { client, person } — точное совпадение; inside — человек с таким именем есть внутри чужой карточки.
 export function findClient(d, text) {
   const n = norm(text), list = alive(d.clients); if (!n) return {};

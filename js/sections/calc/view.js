@@ -21,7 +21,7 @@ export function calcUpdate(f, d, changed) {
   if (changed === 'client') f.discount.value = l && l.percent ? l.percent : '';
   if (changed === 'pack') { const p = byId(d.packages, f.pack.value); if (p) f.price.value = p.price; }
   if (changed === 'price') f.pack.value = '';
-  $('#calc-client').textContent = l ? `${l.count} ${plural(l.count, 'съёмка', 'съёмки', 'съёмок')}, ${l.manual ? 'личная скидка' : 'скидка по твоим правилам'}: ${l.percent}%` : '';
+  $('#calc-client').textContent = l ? `${[`${l.shoots} ${plural(l.shoots, 'съёмка', 'съёмки', 'съёмок')}`, l.certs && `куплено сертификатов: ${l.certs}`, l.refs && `пришли по рекомендации: ${l.refs}`].filter(Boolean).join(', ')}, ${l.manual ? 'личная скидка' : 'скидка по твоим правилам'}: ${l.percent}%` : '';
   const price = n('price');
   if (changed === 'final') f.discount.value = price && f.final.value !== '' ? Math.round((1 - n('final') / price) * 1e6) / 1e4 : '';
   else f.final.value = price ? r2(price * (1 - n('discount') / 100)) : '';

@@ -32,7 +32,7 @@
 | Хранение, синхронизация, загрузка файла | `js/core/store.js` |
 | Шифрование | `js/core/crypto.js` |
 | Поля, значки, шапка экрана | `js/core/ui.js`; поле «клиент» — `js/core/people.js` |
-| Цвета и шрифты / карточки / меню / таблицы, доска, прайс | `css/base.css` / `blocks.css` / `nav.css` / `sections.css`; главная, календарь, съёмки, настройки — `screens.css` |
+| Цвета и шрифты / карточки / меню / таблицы, доска, прайс | `css/base.css` / `blocks.css` / `nav.css` / `sections.css`; главная, календарь, съёмки, настройки — `screens.css`; раскладка под компьютер (сетка форм, блоки в 2–3 колонки) — `wide.css` |
 
 Разделы: `today calendar shoots board clients orgs finance price scripts certs reviews promos calc settings dups lock`.
 

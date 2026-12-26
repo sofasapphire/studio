@@ -8,11 +8,11 @@ export function calcView(d, _, q) {
   const st = settingsOf(d), c = byId(d.clients, q.get('client'));
   const people = alive(d.clients).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
   return html`${head('Калькулятор скидок', '', c ? `#/client/${c.id}` : '#/price')}<form data-form="calc" class="panel">
-  ${select('Клиент', 'client', c ? c.id : '', [['', 'Без клиента'], ...people.map((x) => [x.id, x.name])])}<p class="hint" id="calc-client"></p>
+  <div>${select('Клиент', 'client', c ? c.id : '', [['', 'Без клиента'], ...people.map((x) => [x.id, x.name])])}<p class="hint" id="calc-client"></p></div>
   ${select('Пакет', 'pack', '', [['', 'Своя цена'], ...alive(d.packages).filter((p) => Number(p.price)).map((p) => [p.id, `${p.name}, ${p.price} ${st.currency}`])])}
   ${field(`Цена без скидки, ${st.currency}`, 'price', '', { type: 'number', mode: 'decimal', min: 0 })}
-  <div class="two">${field('Скидка, %', 'discount', c ? loyaltyOf(d, c.id).percent || '' : '', { type: 'number', mode: 'decimal', min: 0 })}${field(`Цена со скидкой, ${st.currency}`, 'final', '', { type: 'number', mode: 'decimal', min: 0 })}</div>
-  <p class="hint">Меняй любое из двух полей, второе посчитается само.</p>
+  <div><div class="two">${field('Скидка, %', 'discount', c ? loyaltyOf(d, c.id).percent || '' : '', { type: 'number', mode: 'decimal', min: 0 })}${field(`Цена со скидкой, ${st.currency}`, 'final', '', { type: 'number', mode: 'decimal', min: 0 })}</div>
+  <p class="hint">Меняй любое из двух полей, второе посчитается само.</p></div>
   ${field(`Меньше этой суммы не хочу, ${st.currency}`, 'floor', '', { type: 'number', mode: 'decimal', min: 0, ph: 'Необязательно' })}
   <div id="calc-out" role="status"></div><button class="btn">Создать съёмку с этой ценой</button></form>`;
 }

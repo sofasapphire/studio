@@ -5,7 +5,7 @@ import { go, render } from '../../core/router.js';
 import { relink } from '../dups/index.js';
 import { findReferrer, clientName } from '../../core/people.js';
 import { byId, isReferral } from '../../rules/index.js';
-import { clientsView, clientForm, clientsList, filter, resetFilter } from './view.js';
+import { clientsView, clientForm, clientsList, filter, resetFilter, paging, PAGE } from './view.js';
 import { clientCard, links, refLink, MAX_PEOPLE } from './card.js';
 // Поля карточки сохраняются сами через полсекунды после ввода; экран не перерисовывается, чтобы не сбить курсор.
 const timers = new Map(), NICKS = ['instagram', 'telegram', 'nick'];
@@ -39,10 +39,11 @@ export default {
     if (f && f.dataset.form === 'client-quick') { quickSave(f); return; }
     if (f && f.dataset.form === 'client' && e.target.name === 'source') f.dataset.ref = isReferral(e.target.value) ? 'yes' : 'no';
     if (f && f.dataset.form === 'client' && e.target.name === 'kind') f.dataset.kind = e.target.value;
-    if (e.target.closest('[data-clients]')) { filter[e.target.name] = e.target.value; $('#clients-list').innerHTML = clientsList(store.data); } },
+    if (e.target.closest('[data-clients]')) { filter[e.target.name] = e.target.value; paging.n = PAGE; $('#clients-list').innerHTML = clientsList(store.data); } },
   actions: {
-    'clients-reset'() { resetFilter(); render(); },
-    'clients-year'(b) { filter.year = b.dataset.year; render(); },
+    'clients-reset'() { resetFilter(); paging.n = PAGE; render(); },
+    'clients-more'() { paging.n += PAGE; $('#clients-list').innerHTML = clientsList(store.data); },
+    'clients-year'(b) { filter.year = b.dataset.year; paging.n = PAGE; render(); },
     async 'person-add'(b) {
       const c = byId(store.data.clients, b.dataset.id), people = c.people || []; if (people.length >= MAX_PEOPLE) return;
       const p = { id: store.uid(), name: 'Имя', phone: '', nick: '', birthday: '' }; await store.save('clients', { id: c.id, kind: c.kind === 'org' ? 'org' : 'pair', people: [...people, p] }); render();

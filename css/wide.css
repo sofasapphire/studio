@@ -1,0 +1,43 @@
+/* Раскладка под компьютер: страница во всю ширину, поля и блоки в несколько колонок. Правила для телефона — в конце */
+@media(min-width:900px){
+/* формы: сетка из 12 частей, поле занимает 6, на широком экране 4 */
+#main>form.panel:not(.filter,.talk),.dgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px 20px;align-items:start}
+#main>form.panel{padding:18px 22px}
+#main>form.panel:not(.filter,.talk)>*,.dgrid>*{grid-column:1/-1}
+#main>form.panel:not(.filter,.talk)>:is(.field,.two,.type,.prep,div:not([class]),.for-ref,.for-person),.dgrid>*{grid-column:span 6}
+#main>form.panel:not(.filter,.talk)>.field:is(:has(textarea),:has([name=cover])),#main>form.panel[data-form=card]>.field:has([name=title]),.dgrid>.hint{grid-column:1/-1}#main>form.panel[data-form=content]:not(.filter,.talk)>.field:has([name=script],[name=shots]){grid-column:span 6}
+.talk:has(.own[hidden]){grid-template-columns:1fr 1fr}.board .price .card{padding:10px}.board .price .chips{flex-wrap:nowrap;gap:4px}.board .price .chip{padding:7px;font-size:13px}.cols3 dd{white-space:nowrap}
+#main>form.panel>.btn{justify-self:start;width:auto;min-width:240px}.prep{margin:4px 0}.two .field>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.for-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px}.for-group>:not(.person){grid-column:1/-1}
+[data-form=client]:not([data-kind=org])>.for-org,[data-form=client][data-kind=person]>.for-group{display:none}
+/* блоки рядом */
+.scols,.fcols,.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}.scols>:last-child{grid-column:2;grid-row:1/3}.scols{grid-template-rows:auto 1fr}.fcols .ftime{grid-column:2;grid-row:1/3}.cols2>:only-child{grid-column:1/-1}
+.cols3{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 16px;align-items:start}
+.rowgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:0 40px}
+:is([data-page=promos],[data-page=certs])>.list{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px;align-items:start}
+.scols .steps button{padding:10px 4px}
+/* месяц с одной съёмкой занимает одну колонку, поэтому такие месяцы встают рядом */
+#shoots-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:0 14px;align-items:start}#shoots-list>*{grid-column:1/-1}#shoots-list>.mgroup:not(:has(.bigcard:nth-child(2))){grid-column:auto}
+/* скрипты, настройки */
+.step{display:grid;grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:0 16px;align-items:start}.step>:not(.say),.say:only-of-type{grid-column:1/-1}
+.setgrid>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px;align-items:start}.setgrid>div>*{margin:0}.setgrid>div>:is([data-form=settings],[data-form=types],[data-form=kinds],details){grid-column:1/-1}
+.setgrid :is([data-form=settings],[data-form=types],[data-form=kinds]){display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:0 44px}.setgrid form>:is(h2,.hint,.btn){grid-column:1/-1;justify-self:start}
+}
+@media(min-width:1300px){
+#main>form.panel:not(.filter,.talk)>:is(.field:not(:has(textarea,[name=cover])),.two,.prep,div:not([class]),.for-ref,.for-person){grid-column:span 4}#main>form.panel[data-form=promo]:not(.filter,.talk)>.two{grid-column:span 6}#main>form.panel[data-form=shoot]:not(.filter,.talk)>.field:has([name=place]){grid-column:span 8}#main>form.panel[data-form=card]:not(.filter,.talk)>.field:has([name=title]){grid-column:1/-1}.dgrid>*{grid-column:span 3}.dgrid>.two{grid-column:span 6}
+/* главная в три колонки */
+.home{grid-template-columns:repeat(3,minmax(0,1fr))}.home>:nth-child(4){grid-column:span 2}.home>:nth-child(4) .list{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.home>:nth-child(4) .list:has(>:only-child){grid-template-columns:1fr}.home .totals{grid-column:auto;grid-template-columns:1fr;align-content:space-evenly}.home .totals a+a{border-left:0;border-top:1px solid var(--line);padding:12px 0 0}
+.stats.wide{display:flex}.stats .hero{flex:1.8}.stats .hero b{font-size:32px}
+.tmain form .panel:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 32px;align-items:start}.tmain .saved{grid-column:1/-1}
+#fin-list{columns:2;column-gap:40px}#fin-list>:is(.row,.sub){column-span:all}#fin-list .line{break-inside:avoid}
+}
+@media(min-width:1500px){
+.scols{grid-template-columns:repeat(3,minmax(0,1fr))}.scols>:last-child{grid-column:3;grid-row:1}
+.ccard{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.ccard>:last-child,.pmain:has(>:nth-child(3)){columns:2;column-gap:16px}:is(.ccard>:last-child,.pmain)>*{break-inside:avoid}
+}
+@media(max-width:899px){
+.stats.wide>div:last-child:nth-child(even){grid-column:1/-1}.scrollx{padding:10px 8px}.scrollx .table th{font-size:12px;padding:6px 4px;letter-spacing:-.01em}.scrollx .table td{font-size:14px;padding:9px 4px}
+.type{gap:6px}.type .ib{width:32px;margin:0}
+.filter .cols>.field:last-child:nth-child(odd){grid-column:1/-1}
+.orgpick .row{align-items:center;gap:8px}.orgpick .link{min-width:0}.orgpick .chips{flex-wrap:nowrap;flex:none;margin:0;gap:6px}.orgpick .chip{padding:8px 11px}
+}

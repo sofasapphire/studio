@@ -1,6 +1,6 @@
 // Задачи по образцу Битрикс24: список, канбан, сроки и карточка задачи. Съёмки — канбан по этапам.
 import * as store from '../../core/store.js';
-import { $, html, toast } from '../../core/ui.js';
+import { $, html, toast, isWide } from '../../core/ui.js';
 import { chatForm } from '../../core/chat.js';
 import { go, render } from '../../core/router.js';
 import { resolveClient } from '../../core/people.js';
@@ -54,7 +54,11 @@ document.addEventListener('drop', (e) => { const z = drag && e.target.closest('[
 document.addEventListener('dragend', () => { drag = null; document.querySelectorAll('.col.over').forEach((x) => x.classList.remove('over')); });
 export default {
   routes: { board: (d, tab, q) => boardView(d, tab, viewOf(q), find), task: (d, id, q) => (id === 'new' ? taskForm(d, q) : taskCard(d, id)), columns: columnsView }, nav: { task: 'board', columns: 'board' },
-  ready: applyFind,
+  ready() {
+    applyFind(); if (isWide()) return;
+    // На телефоне доска открывается на первой колонке с карточками, а не на пустой.
+    const board = $('.board'), full = board && [...board.children].find((x) => $('.card', x)); if (full && full !== board.children[0]) board.scrollLeft = full.offsetLeft - board.offsetLeft - (board.clientWidth - full.offsetWidth) / 2;
+  },
   async input(e, f) {
     const s = e.target; if (s.dataset.move) { move(s.dataset.move, s.dataset.id, s.value); return; }
     if ('find' in s.dataset) { find = s.value; applyFind(); return; }

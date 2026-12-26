@@ -5,13 +5,11 @@
 .menu a{display:flex;align-items:center;gap:14px;padding:14px 4px;border-bottom:1px solid var(--line);font-size:17px}.menu svg{color:var(--accent)}
 .group{font-size:13px;color:var(--muted);margin:18px 0 2px}.menu a:last-child{border-bottom:0}.phone{display:flex;align-items:center;gap:8px}[data-sync]{font-size:13px;color:var(--muted)}[data-sync].error{color:var(--red)}
 @media(min-width:900px){
-.tabs,.phone{display:none}body:not(.locked) #main{margin:0 0 0 236px;max-width:1240px;padding:28px 32px 60px}.lock{margin-inline:auto}
+.tabs,.phone{display:none}body:not(.locked) #main{margin:0 0 0 236px;max-width:none;padding:28px 32px 60px}.lock{margin-inline:auto}
 .side{position:fixed;inset:0 auto 0 0;width:236px;display:flex;flex-direction:column;gap:2px;background:var(--card);border-right:1px solid var(--line);padding:20px 12px;overflow-y:auto;z-index:5}.side a{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px}.side a:not(.plus):hover{background:var(--bg)}.side [aria-current]{background:var(--tint)}.side svg{width:21px;height:21px;flex:none}
 .side .plus,.side .plus[aria-current]{background:var(--dark);color:#fff;margin-bottom:12px}.side .group{margin:12px 12px 2px}.side .plus+.group{margin-top:0}.grow{flex:1}.side [data-sync]{padding:0 12px 6px}
-/* Узкие экраны-формы; остальные разделы занимают всю ширину */
-#main:is([data-page=shoot],[data-page=post],[data-page=calc],[data-page=certs],[data-page=cert],[data-page=promos],[data-page=promo],[data-page=script],[data-page=offer],[data-page=package],[data-page=task],[data-page=columns],[data-page=dups])>*{max-width:760px}
-body:not(.locked) #main[data-page=calendar]{max-width:none;padding:20px 24px 24px}}
-@media(min-width:900px){#main[data-page=client]>form{max-width:760px}.phone-only{display:none}}
+body:not(.locked) #main[data-page=calendar]{padding:20px 24px 24px}}
+@media(min-width:900px){.phone-only{display:none}}
 @media(max-width:899px){.wide-only{display:none!important}}
 
 /* Значок темы: солнце в светлой, луна в чёрной */

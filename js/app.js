@@ -5,7 +5,7 @@ import { unlockView, setupView, forgotView, recoveredView } from './views/lock.j
 import { todayView } from './views/today.js';
 import { calendarView } from './views/calendar.js';
 import { listView, shootView, shootForm } from './views/shoots.js';
-import { clientsView, clientView, clientForm } from './views/clients.js';
+import { clientsView, clientsList, filter, resetFilter, clientView, clientForm } from './views/clients.js';
 import { scriptsView, packageForm, scriptForm } from './views/scripts.js';
 import { calcView, calcUpdate, calcLink } from './views/calc.js';
 import { settingsView } from './views/settings.js';
@@ -62,6 +62,7 @@ const actions = {
   async uncomment(b) { const s = byId(store.data.shoots, b.dataset.id); if (confirm('Удалить комментарий?')) { await store.save('shoots', { id: s.id, comments: s.comments.filter((p) => p.id !== b.dataset.com) }); render(); } },
   async cancel(b) { const s = byId(store.data.shoots, b.dataset.id); await store.save('shoots', { id: s.id, cancelled: !s.cancelled }); render(); },
   async del(b) { if (!confirm('Удалить?')) return; await store.remove(b.dataset.col, b.dataset.id); if (b.dataset.to) go(b.dataset.to); else render(); },
+  'clients-reset'() { resetFilter(); render(); },
   async sync() { await store.syncNow(); render(); if (store.sync.state === 'ok') toast('Всё обновлено'); },
   async export() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await store.exportBox())], { type: 'application/json' })); a.download = `studio-${todayISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
   lock: () => store.lock(),
@@ -141,7 +142,7 @@ function hints(f) {
 }
 document.addEventListener('input', (e) => {
   const f = e.target.form, n = e.target.name;
-  if (e.target.matches('[data-filter]')) { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('[data-find]').forEach((x) => { x.hidden = !x.dataset.find.includes(q); }); return; }
+  if (e.target.closest('[data-clients]')) { filter[n] = e.target.value; $('#clients-list').innerHTML = clientsList(store.data); return; }
   if (!f) return; dirtyForm = true;
   if (f.dataset.form === 'calc') { calcUpdate(f, store.data, n); return; }
   if (f.dataset.form !== 'shoot') return;

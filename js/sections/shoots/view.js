@@ -1,7 +1,7 @@
 import { tabs, html, head, field, select, icon, empty, contacts, safeUrl } from '../../core/ui.js';
 import { clientField } from '../../core/people.js';
 import { topRight } from '../today/view.js';
-import { norm, atLeast, certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural, SHOOT_COLOR } from '../../rules/index.js';
+import { norm, atLeast, certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural, SHOOT_COLOR, shootNote } from '../../rules/index.js';
 
 export function shootCard(d, s) {
   const c = byId(d.clients, s.clientId), t = byId(d.types, s.typeId);
@@ -16,7 +16,7 @@ const LISTS = [['future', 'Будущие'], ['past', 'Прошедшие'], ['a
 const inList = (s, k, today) => (k === 'archive' ? s.cancelled : !s.cancelled && (k === 'all' || (k === 'future') === ((!s.date || s.date >= today) && !atLeast(s, 'shot'))));
 export function shootsList(d, tab) {
   const today = todayISO(), cur = settingsOf(d).currency, q = norm(listFilter.q), up = tab === 'future';
-  const list = alive(d.shoots).filter((s) => inList(s, tab, today) && (!listFilter.type || s.typeId === listFilter.type)).filter((s) => { if (!q) return true; const c = byId(d.clients, s.clientId) || {}; return norm([c.name, c.phone, c.instagram, c.telegram, s.who, s.place, ...(s.comments || []).map((x) => x.text)].join(' ')).includes(q); })
+  const list = alive(d.shoots).filter((s) => inList(s, tab, today) && (!listFilter.type || s.typeId === listFilter.type)).filter((s) => { if (!q) return true; const c = byId(d.clients, s.clientId) || {}; return norm([c.name, c.phone, c.instagram, c.telegram, s.who, s.about, s.place, ...(s.comments || []).map((x) => x.text)].join(' ')).includes(q); })
     .sort((a, b) => (!a.date - !b.date) * (up ? 1 : -1) || ((a.date + (a.time || '') < b.date + (b.time || '') ? -1 : 1) * (up ? 1 : -1)));
   const show = listFilter.all ? list : list.slice(0, 60), months = new Map(); for (const s of show) { const k = s.date ? s.date.slice(0, 7) : ''; months.set(k, [...(months.get(k) || []), s]); }
   return html`${[...months].map(([k, l]) => { const sum = l.reduce((a, s) => a + moneyOf(s).total, 0); return html`<section class="mgroup"><div class="row"><h2>${k ? fmtDate(k + '-01', { month: 'long', year: 'numeric' }).replace(' г.', '') : 'Дата не выбрана'}</h2><span class="sub">${l.length} ${plural(l.length, 'съёмка', 'съёмки', 'съёмок')}${sum ? `, ${Math.round(sum).toLocaleString('ru-RU')} ${cur}` : ''}</span></div><div class="cards">${l.map((s) => bigCard(d, s, cur))}</div></section>`; })}
@@ -24,7 +24,7 @@ export function shootsList(d, tab) {
 }
 function bigCard(d, s, cur) {
   const c = byId(d.clients, s.clientId) || {}, t = byId(d.types, s.typeId), m = moneyOf(s), blank = s.price === '' || s.price == null;
-  return html`<a class="bigcard" href="#/shoot/${s.id}" style="--c:${SHOOT_COLOR}"><span class="row"><b>${c.name || 'Без клиента'}</b><em>${s.cancelled ? 'Отмена' : stageOf(s).name}</em></span><span class="tags">${t ? html`<i>${t.name}</i>` : ''}${s.who ? html`<i>${s.who}</i>` : ''}${s.hours ? html`<i>${s.hours} ч</i>` : ''}</span>
+  return html`<a class="bigcard" href="#/shoot/${s.id}" style="--c:${SHOOT_COLOR}"><span class="row"><b>${c.name || 'Без клиента'}</b><em>${s.cancelled ? 'Отмена' : stageOf(s).name}</em></span><span class="tags">${t ? html`<i>${t.name}</i>` : ''}${s.who ? html`<i>${s.who}</i>` : ''}${s.hours ? html`<i>${s.hours} ч</i>` : ''}</span>${s.about ? html`<span class="sub what">${s.about}</span>` : ''}
     <dl><div><dt>${icon('cal')}Дата</dt><dd>${s.date ? fmtDate(s.date, { day: 'numeric', month: 'long', weekday: 'short' }) : 'не выбрана'}${s.time ? ', ' + s.time : ''}</dd></div>${s.place ? html`<div><dt>${icon('pin')}Место</dt><dd>${s.place}</dd></div>` : ''}</dl>
     <dl>${blank ? html`<div><dt>Сумма</dt><dd class="warn">не указана</dd></div>` : html`<div><dt>Сумма</dt><dd>${m.total} ${cur}</dd></div><div><dt>Оплачено</dt><dd class="good">${m.paid} ${cur}</dd></div>${m.left ? html`<div><dt>Осталось</dt><dd class="due">${m.left} ${cur}</dd></div>` : ''}`}</dl></a>`;
 }
@@ -43,9 +43,11 @@ export function shootView(d, id) {
   return html`${head(c ? c.name : 'Съёмка', html`<a class="link" href="#/shoot/${id}/edit">Изменить</a>`, '#/shoots')}
   <div class="scols"><div><section class="panel" style="--c:${SHOOT_COLOR}">
     <p class="lead">${s.date ? fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Дата не выбрана'}${s.time ? ', ' + s.time : ''}</p>
-    <p class="sub">${[t && t.name, p && p.name, s.who && 'Снимается: ' + s.who, s.hours && s.hours + ' ч', s.place].filter(Boolean).join(' · ')}</p>
+    <p class="sub">${[t && t.name, p && p.name, s.hours && s.hours + ' ч', s.place].filter(Boolean).join(' · ')}</p>
     <div class="chips">${c ? html`<a class="chip" href="#/client/${c.id}">Карточка клиента</a>` : ''}${contacts(c).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div>
   </section>
+  <form data-form="shoot-about" data-id="${id}" class="panel"><div class="row"><h2>Что за съёмка</h2><span class="sub" data-saved role="status"></span></div>
+    ${s.who ? html`<p class="lead">${s.who}</p>` : ''}<textarea name="about" rows="3" aria-label="Описание съёмки" placeholder="Например, 4 «Б» класс, выпускной, 25 детей">${s.about || ''}</textarea>${!s.about && shootNote(s) ? html`<p class="sub">Из комментариев: ${shootNote(s)}</p>` : ''}</form>
   <section class="panel"><div class="row"><h2>${s.cancelled ? 'Отменена' : 'Готовность'}</h2><b class="big">${stageOf(s).pct}%</b></div>
     <div class="steps">${STAGES.map((x, n) => html`<button data-act="stage" data-id="${id}" data-stage="${x.id}" class="${n <= i ? 'on' : ''} ${n === i ? 'cur' : ''}" aria-pressed="${n === i}">${x.name}</button>`)}</div>
     ${next && !s.cancelled ? html`<button class="btn" data-act="stage" data-id="${id}" data-stage="${next.id}">Отметить: ${next.name.toLowerCase()}</button>` : ''}
@@ -98,7 +100,7 @@ export function shootForm(d, id, q) {
     <div><div class="two">${field('Дата', 'date', s.date, { type: 'date' })}${field('Время', 'time', s.time, { type: 'time' })}</div><p class="hint warn" id="date-hint" role="status"></p></div>
     ${select('Вид съёмки', 'typeId', s.typeId, [['', 'Выбрать'], ...typesOf(d).map((t) => [t.id, t.name])])}<input type="hidden" name="packageId" value="${s.packageId || ''}">
     <div class="two">${field('Часов', 'hours', s.hours, { type: 'number', mode: 'decimal', min: 0 })}${field(`Сумма, ${st.currency}`, 'price', s.price, { type: 'number', mode: 'decimal', min: 0 })}</div>
-    ${field('Место', 'place', s.place)}
+    ${field('Место', 'place', s.place)}${field('Что за съёмка', 'about', s.about, { area: true, rows: 3, ph: 'Например, 4 «Б» класс, выпускной, 25 детей' })}
     <details ${isNew && !q.get('price') ? '' : 'open'}><summary>Скидка, сроки, галерея, доли</summary><div class="dgrid">
       ${field('Скидка, %', 'discount', s.discount, { type: 'number', mode: 'decimal', min: 0 })}
       <div>${field('Отдать фото до', 'deadline', s.deadline, { type: 'date' })}<p class="hint">Если пусто, срок: ${st.deliveryDays} ${plural(st.deliveryDays, 'день', 'дня', 'дней')} после съёмки.</p></div>

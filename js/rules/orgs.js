@@ -16,8 +16,8 @@ export function rhythmOf(d, c, today) {
   return { count: past.length, sum: sum(past), yearCount: past.filter((s) => s.date.startsWith(year)).length, yearSum: sum(past.filter((s) => s.date.startsWith(year))), every, last, next, since, state };
 }
 export const ORG_STATES = { planned: 'Съёмка назначена', ok: 'Всё по графику', late: 'Пора написать', wrote: 'Ждём ответа', sleep: 'Давно не было', none: 'Мало данных' };
-// Частые заказчики, которых ещё не отметили организацией.
-export function orgCandidates(d) {
+// Частые заказчики, которых ещё не отметили организацией. no: те, у кого нажато «Нет».
+export function orgCandidates(d, no = false) {
   const n = new Map(); for (const s of alive(d.shoots)) if (!s.cancelled) n.set(s.clientId, (n.get(s.clientId) || 0) + 1);
-  return alive(d.clients).filter((c) => !c.kind && !c.notOrg && (n.get(c.id) || 0) >= 3).map((c) => ({ c, n: n.get(c.id) })).sort((a, b) => b.n - a.n);
+  return alive(d.clients).filter((c) => clientKind(c) === 'person' && !!c.notOrg === no && (n.get(c.id) || 0) >= 3).map((c) => ({ c, n: n.get(c.id) })).sort((a, b) => b.n - a.n);
 }

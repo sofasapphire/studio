@@ -6,6 +6,12 @@ import { resolveClient, findClient } from '../../core/people.js';
 import { byId, alive, todayISO, stageIndex, loyaltyOf, plural } from '../../rules/index.js';
 import { listView, shootsList, listFilter, shootView, shootForm } from './view.js';
 const shoot = (id) => byId(store.data.shoots, id);
+// Описание сохраняется само через полсекунды после ввода.
+const timers = new Map();
+function saveAbout(f) {
+  const { id } = f.dataset, about = f.about.value.trim(), mark = $('[data-saved]', f); mark.textContent = '';
+  clearTimeout(timers.get(id)); timers.set(id, setTimeout(async () => { await store.save('shoots', { id, about }); mark.textContent = 'Сохранено'; }, 500));
+}
 const num = (v) => (v === '' || v == null ? '' : Number(v));
 export async function setStage(id, stage) {
   const s = shoot(id), t = todayISO(), r = { id, stage };
@@ -37,6 +43,7 @@ export default {
   input(e, f) {
     const box = e.target.closest('[data-shoots]');
     if (box) { listFilter[e.target.name] = e.target.value; listFilter.all = false; $('#shoots-list').innerHTML = shootsList(store.data, box.dataset.shoots); return; }
+    if (f && f.dataset.form === 'shoot-about') { saveAbout(f); return; }
     if (!f || f.dataset.form !== 'shoot') return;
     const l = hints(f), n = e.target.name;
     if (n === 'client') f.who.value = findClient(store.data, f.client.value).person || '';
@@ -60,10 +67,11 @@ export default {
     async shoot(v, f) {
       const old = shoot(f.dataset.id), clientId = await resolveClient(v.client, old && old.clientId);
       const shares = [[v.who1, v.per1], [v.who2, v.per2]].filter(([, p]) => Number(p)).map(([who, percent]) => ({ who, percent: Number(percent) }));
-      const r = { clientId, date: v.date, time: v.time, typeId: v.typeId, packageId: v.packageId, place: v.place, who: v.who.trim(), price: num(v.price), hours: num(v.hours), discount: num(v.discount), deadline: v.deadline, gallery: v.gallery.trim(), galleryUntil: v.galleryUntil, shares };
+      const r = { clientId, date: v.date, time: v.time, typeId: v.typeId, packageId: v.packageId, place: v.place, about: v.about.trim(), who: v.who.trim(), price: num(v.price), hours: num(v.hours), discount: num(v.discount), deadline: v.deadline, gallery: v.gallery.trim(), galleryUntil: v.galleryUntil, shares };
       if (old) { r.id = old.id; if (old.date !== v.date) r.prepSentOn = ''; if ((old.galleryUntil || '') !== v.galleryUntil) r.endRemindedOn = ''; } else Object.assign(r, { stage: 'lead', payments: [], comments: [] });
       const s = await store.save('shoots', r); if (!old && v.cert) await useCert(s.id, v.cert); go(`#/shoot/${s.id}`);
     },
+    'shoot-about'(v, f) { saveAbout(f); },
     async pay(v, f) { await addPayment(shoot(f.dataset.id), { amount: Number(v.amount) }); render(); },
     async 'pay-cert'(v, f) {
       if (v.cert) await useCert(f.dataset.id, v.cert); render();

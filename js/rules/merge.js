@@ -1,5 +1,5 @@
 // --- объединение копий с двух устройств: побеждает более поздняя правка записи ---
-export const COLLECTIONS = ['clients', 'shoots', 'packages', 'scripts', 'types', 'tasks', 'settings', 'columns', 'promos', 'certs', 'reviews', 'content'];
+export const COLLECTIONS = ['clients', 'shoots', 'packages', 'scripts', 'types', 'tasks', 'settings', 'columns', 'promos', 'certs', 'reviews', 'content', 'expenses'];
 export const emptyData = () => ({ v: 1, ...Object.fromEntries(COLLECTIONS.map((c) => [c, []])) });
 export function merge(a, b) {
   const out = { v: 1 };

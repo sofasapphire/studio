@@ -16,6 +16,8 @@ export * from './reminders.js';
 export * from './scripts.js';
 export * from './board.js';
 export * from './finance.js';
+export * from './expenses.js';
+export * from './search.js';
 export * from './dups.js';
 export * from './merge.js';
 export * from './digest.js';

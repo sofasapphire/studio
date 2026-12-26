@@ -16,6 +16,12 @@ export function rhythmOf(d, c, today) {
   return { count: past.length, sum: sum(past), yearCount: past.filter((s) => s.date.startsWith(year)).length, yearSum: sum(past.filter((s) => s.date.startsWith(year))), every, last, next, since, state };
 }
 export const ORG_STATES = { planned: 'Съёмка назначена', ok: 'Всё по графику', late: 'Пора написать', wrote: 'Ждём ответа', sleep: 'Давно не было', none: 'Мало данных' };
+// Постоянные клиенты и пары, которым пора написать. late — прошло больше обычного, sleep — были три раза или чаще и пропали.
+export function toWrite(d, today) {
+  const n = new Map(); for (const s of alive(d.shoots)) if (!s.cancelled && s.date) n.set(s.clientId, (n.get(s.clientId) || 0) + 1);
+  const list = alive(d.clients).filter((c) => clientKind(c) !== 'org' && !c.noWrite && (n.get(c.id) || 0) > 1).map((c) => ({ c, r: rhythmOf(d, c, today) })).filter(({ r }) => r.every).sort((a, b) => b.r.sum - a.r.sum);
+  return { late: list.filter(({ r }) => r.state === 'late'), sleep: list.filter(({ c, r }) => r.state === 'sleep' && r.count > 2 && !(c.contactedOn && daysBetween(c.contactedOn, today) < 90)) };
+}
 // Частые заказчики, которых ещё не отметили организацией. no: те, у кого нажато «Нет».
 export function orgCandidates(d, no = false) {
   const n = new Map(); for (const s of alive(d.shoots)) if (!s.cancelled) n.set(s.clientId, (n.get(s.clientId) || 0) + 1);

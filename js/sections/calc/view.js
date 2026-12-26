@@ -1,4 +1,5 @@
 // Калькулятор скидки: процент <-> итоговая цена, плюс наибольшая скидка при заданном минимуме.
+import { priceTabs } from '../price/view.js';
 import { html, head, field, select, $ } from '../../core/ui.js';
 import { alive, byId, loyaltyOf, settingsOf, plural } from '../../rules/index.js';
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -7,7 +8,7 @@ const cash = (v) => String(r2(v)).replace('.', ',');
 export function calcView(d, _, q) {
   const st = settingsOf(d), c = byId(d.clients, q.get('client'));
   const people = alive(d.clients).sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-  return html`${head('Калькулятор скидок', '', c ? `#/client/${c.id}` : '#/price')}<form data-form="calc" class="panel">
+  return html`${head('Калькулятор скидок', '', c ? `#/client/${c.id}` : '#/price')}${priceTabs('calc')}<form data-form="calc" class="panel">
   <div>${select('Клиент', 'client', c ? c.id : '', [['', 'Без клиента'], ...people.map((x) => [x.id, x.name])])}<p class="hint" id="calc-client"></p></div>
   ${select('Пакет', 'pack', '', [['', 'Своя цена'], ...alive(d.packages).filter((p) => Number(p.price)).map((p) => [p.id, `${p.name}, ${p.price} ${st.currency}`])])}
   ${field(`Цена без скидки, ${st.currency}`, 'price', '', { type: 'number', mode: 'decimal', min: 0 })}

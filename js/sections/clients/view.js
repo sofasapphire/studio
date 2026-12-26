@@ -89,6 +89,6 @@ function cardSettings(d, id) {
   return html`${head('Настройки карточки', '', `#/client/${id}`)}<form data-form="client" data-id="${id}" data-kind="${kind}" class="panel">
   ${select('Кто это', 'kind', kind, CLIENT_KINDS)}${field('Имя или название', 'name', c.name, { required: true })}<div>${field('Личная скидка, %', 'discount', c.discount, { type: 'number', mode: 'decimal', min: 0 })}<p class="hint">Если пусто, посчитается сама.</p></div>
   <div class="for-org">${field('Напоминать, если нет съёмок дольше, дней', 'everyDays', c.everyDays, { type: 'number', min: 0 })}<p class="hint">Если пусто, срок посчитается по прошлым съёмкам.</p></div>${kind === 'org' && org ? html`<label class="field"><span>Перенести всё в другую организацию</span>${org}</label>` : ''}
-  <label class="tick"><input type="checkbox" name="promo" ${c.noPromo ? '' : 'checked'}> Предлагать акции</label><button class="btn">Сохранить</button></form>
+  <label class="tick"><input type="checkbox" name="promo" ${c.noPromo ? '' : 'checked'}> Предлагать акции</label>${kind === 'org' ? '' : html`<label class="tick"><input type="checkbox" name="write" ${c.noWrite ? '' : 'checked'}> Напоминать, что пора написать</label>`}<button class="btn">Сохранить</button></form>
   <p class="hint">Контакты и заметки правятся прямо в карточке и сохраняются сами.</p>`;
 }

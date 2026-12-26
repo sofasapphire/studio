@@ -60,12 +60,13 @@ export default {
     const board = $('.board'), full = board && [...board.children].find((x) => $('.card', x)); if (full && full !== board.children[0]) board.scrollLeft = full.offsetLeft - board.offsetLeft - (board.clientWidth - full.offsetWidth) / 2;
   },
   async input(e, f) {
-    const s = e.target; if (s.dataset.move) { move(s.dataset.move, s.dataset.id, s.value); return; }
+    const s = e.target;
     if ('find' in s.dataset) { find = s.value; applyFind(); return; }
     if (s.dataset.check) { await flush(); await store.save('tasks', { id: s.dataset.id, checks: task(s.dataset.id).checks.map((x) => (x.id === s.dataset.check ? { ...x, done: s.checked } : x)) }); render(); return; }
     if (f && f.dataset.form === 'task-quick') cardSave(f);
   },
   actions: {
+    'tile-next'(b) { return move('task', b.dataset.id, b.dataset.to); },
     async 'card-done'(b) { await patch(b.dataset.id, { done: b.getAttribute('aria-pressed') !== 'true' }); render(); },
     // «+» под заголовком колонки открывает строку для быстрой задачи.
     quick(b) { const { col, by } = b.dataset; b.outerHTML = html`<form data-form="quick" data-col="${col}" data-by="${by}" class="quick-form"><input name="title" required placeholder="Быстрая задача" aria-label="Быстрая задача" autocomplete="off"><button class="btn small">Добавить</button></form>`; $(`[data-form=quick][data-col="${col}"] input`).focus(); },

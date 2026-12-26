@@ -1,8 +1,8 @@
 import { tabs, html, head, field, select, icon, empty, contacts, safeUrl } from '../../core/ui.js';
 import { clientField } from '../../core/people.js';
 import { topRight } from '../today/view.js';
-import { orgSelect } from '../clients/view.js';
-import { norm, atLeast, certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural, SHOOT_COLOR, shootNote, clientKind } from '../../rules/index.js';
+import { orgSelect, sourceSelect } from '../clients/view.js';
+import { norm, atLeast, certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural, SHOOT_COLOR, shootNote, clientKind, clashes, clashText } from '../../rules/index.js';
 
 export function shootCard(d, s) {
   const c = byId(d.clients, s.clientId), t = byId(d.types, s.typeId);
@@ -40,13 +40,13 @@ export function shootView(d, id) {
   const s = byId(d.shoots, id); if (!s) return html`${head('Съёмка', '', '#/calendar')}${empty('Съёмка не найдена.')}`;
   const st = settingsOf(d), c = byId(d.clients, s.clientId), t = byId(d.types, s.typeId), p = byId(d.packages, s.packageId), m = moneyOf(s), i = stageIndex(s.stage);
   const certs = alive(d.certs).filter((x) => certState(x, todayISO()) === 'active');
-  const next = STAGES[i + 1], cur = st.currency;
+  const next = STAGES[i + 1], cur = st.currency, blank = s.price === '' || s.price == null, clash = !s.cancelled && s.date >= todayISO() ? clashes(d, s) : [];
   const payForms = html`<form data-form="pay" data-id="${id}" class="inline"><input name="amount" type="number" inputmode="decimal" step="any" min="0.01" required aria-label="Сумма оплаты" placeholder="${!m.paid && m.total ? 'Предоплата ' + Math.round(m.total * st.prepayPercent / 100) : 'Сумма'}"><button class="btn small">Внести</button></form>
     ${certs.length ? html`<details><summary>Оплатить сертификатом</summary><form data-form="pay-cert" data-id="${id}" class="inline">${select('Сертификат', 'cert', '', certs.map((x) => [x.id, `${(byId(d.clients, x.buyerId) || {}).name || 'Сертификат'}${x.recipient ? ' для ' + x.recipient : ''}, ${x.amount || 0} ${cur}`]))}<button class="btn small ghost">Внести</button></form></details>` : ''}`;
   return html`${head(c ? c.name : 'Съёмка', html`<a class="link" href="#/shoot/${id}/edit">Изменить</a>`, '#/shoots')}
   <div class="scols"><div><section class="panel" style="--c:${SHOOT_COLOR}">
     <p class="lead">${s.date ? fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long', ...(s.date.slice(0, 4) !== todayISO().slice(0, 4) && { year: 'numeric' }) }) : 'Дата не выбрана'}${s.time ? ', ' + s.time : ''}</p>
-    <p class="sub">${[t && t.name, p && p.name, s.hours && s.hours + ' ч', s.place].filter(Boolean).join(' · ')}</p>
+    ${clash.length ? html`<p class="warn">Накладка по времени: ${clashText(clash)}</p>` : ''}<p class="sub">${[t && t.name, p && p.name, s.hours && s.hours + ' ч', s.place].filter(Boolean).join(' · ')}</p>
     <div class="chips">${c ? html`<a class="chip" href="#/client/${c.id}">Карточка клиента</a>` : ''}${contacts(c).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div>
     ${orgSelect(d, s.clientId, '') ? html`<form data-form="shoot-org" data-id="${id}" class="inline move-to">${orgSelect(d, s.clientId, c && clientKind(c) === 'org' ? 'В другую организацию' : 'В организацию')}<button class="btn small ghost">Перенести</button></form>` : ''}
   </section>
@@ -60,13 +60,13 @@ export function shootView(d, id) {
     ${s.stage === 'delivered' && !s.galleryUntil ? html`<p class="sub">Чтобы пришло напоминание до закрытия ссылки, <a class="link" href="#/shoot/${id}/edit">укажи её срок</a>.</p>` : ''}
   </section>
   ${atLeast(s, 'shot') ? html`<p><a class="btn small ghost" href="#/review/new?shoot=${id}">Добавить отзыв</a></p>` : ''}
-  </div><div><section class="panel"><div class="row"><h2>Оплата</h2><b class="big">${m.pct}%</b></div>
-    <i class="bar"><i style="width:${m.pct}%"></i></i>
-    <dl><div><dt>Сумма${Number(s.discount) ? ` со скидкой ${Math.round(s.discount * 10) / 10}%` : ''}</dt><dd>${m.total} ${cur}</dd></div><div><dt>Оплачено</dt><dd>${m.paid} ${cur}</dd></div><div><dt>Осталось</dt><dd>${m.left} ${cur}</dd></div>
+  </div><div><section class="panel"><div class="row"><h2>Оплата</h2>${blank ? '' : html`<b class="big">${m.pct}%</b>`}</div>
+    ${blank ? '' : html`<i class="bar"><i style="width:${m.pct}%"></i></i>`}
+    ${blank ? html`<p class="warn">Сумма не указана</p><form data-form="price" data-id="${id}" class="inline"><input name="price" type="number" inputmode="decimal" step="any" min="0" required aria-label="Стоимость съёмки" placeholder="Стоимость, ${cur}"><button class="btn small">Записать</button></form>` : ''}<dl>${blank ? '' : html`<div><dt>Сумма${Number(s.discount) ? ` со скидкой ${Math.round(s.discount * 10) / 10}%` : ''}</dt><dd>${m.total} ${cur}</dd></div><div><dt>Оплачено</dt><dd>${m.paid} ${cur}</dd></div><div><dt>Осталось</dt><dd>${m.left} ${cur}</dd></div>`}${blank && m.paid ? html`<div><dt>Оплачено</dt><dd>${m.paid} ${cur}</dd></div>` : ''}
     ${(s.shares || []).map((x) => html`<div><dt>${x.who || 'Доля'}, ${x.percent}%</dt><dd>${Math.round(m.total * x.percent) / 100} ${cur}</dd></div>`)}
     ${m.shares ? html`<div><dt>Остаётся мне</dt><dd>${m.net} ${cur}</dd></div>` : ''}</dl>
     ${(s.payments || []).map((x) => html`<p class="row sub"><span>${fmtDate(x.date)}: ${x.amount} ${cur}${x.certId ? html`, <a class="link" href="#/cert/${x.certId}">сертификат</a>${giver(d, x.certId, s.clientId)}` : ''}</span><button class="link" data-act="unpay" data-id="${id}" data-pay="${x.id}">Убрать</button></p>`)}
-    ${m.total && !m.left ? html`<details><summary>Добавить оплату</summary>${payForms}</details>` : payForms}
+    ${(m.total && !m.left) || (blank && atLeast(s, 'shot')) ? html`<details><summary>Добавить оплату</summary>${payForms}</details>` : payForms}
   </section>
   <section class="panel"><div class="row"><h2>Обещания и дела</h2><a class="link" href="#/task/new?shoot=${id}&promise=1">Добавить</a></div>
     ${alive(d.tasks).filter((x) => x.shootId === id).map((x) => html`<p class="row"><a class="${x.done ? 'off' : ''}" href="#/task/${x.id}"><b>${x.title}</b></a><button class="link" data-act="task-done" data-id="${x.id}">${x.done ? 'Вернуть' : 'Готово'}</button></p>`)}</section>
@@ -98,7 +98,7 @@ export function shootForm(d, id, q) {
   const share = (s.shares || [])[0] || {}, share2 = (s.shares || [])[1] || {}, more = q.get('price') || (!isNew && (s.discount || s.deadline || s.gallery || s.galleryUntil || (s.shares || []).length));
   return html`${head(isNew ? 'Новая съёмка' : 'Изменить съёмку', '', isNew ? '#/calendar' : `#/shoot/${id}`)}
   <form data-form="shoot" data-id="${s.id || ''}" class="panel">${cert ? html`<input type="hidden" name="cert" value="${cert.id}"><p class="sub">По сертификату на ${cert.amount || 0} ${st.currency}${cert.buyerId ? `, подарок от: ${(byId(d.clients, cert.buyerId) || {}).name || ''}` : ''}. Укажи, кто пришёл.</p>` : ''}
-    <div>${clientField(d, cert ? 'Кто пришёл' : 'Клиент', 'client', s.clientId, { required: true, text: cert ? cert.recipient : '' })}<p class="hint" id="client-hint"></p></div><input type="hidden" name="who" value="${s.who || ''}">
+    <div>${clientField(d, cert ? 'Кто пришёл' : 'Клиент', 'client', s.clientId, { required: true, text: cert ? cert.recipient : '' })}<p class="hint" id="client-hint"></p>${isNew ? html`<div id="new-client" data-ref="no" hidden><label class="field"><span>Новый клиент. Откуда пришёл?</span>${sourceSelect(d, '')}</label><div class="for-ref">${field('Кто посоветовал', 'referrer', '', { list: 'people', ph: 'Имя из картотеки' })}</div></div>` : ''}</div><input type="hidden" name="who" value="${s.who || ''}">
     <div><div class="two">${field('Дата', 'date', s.date, { type: 'date' })}${field('Время', 'time', s.time, { type: 'time' })}</div><p class="hint warn" id="date-hint" role="status"></p></div>
     ${select('Вид съёмки', 'typeId', s.typeId, [['', 'Выбрать'], ...typesOf(d).map((t) => [t.id, t.name])])}<input type="hidden" name="packageId" value="${s.packageId || ''}">
     <div class="two">${field('Часов', 'hours', s.hours, { type: 'number', mode: 'decimal', min: 0 })}${field(`Сумма, ${st.currency}`, 'price', s.price, { type: 'number', mode: 'decimal', min: 0 })}</div>

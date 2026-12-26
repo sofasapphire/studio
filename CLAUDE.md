@@ -14,6 +14,9 @@
 | Колонки доски по умолчанию | `js/rules/board.js` |
 | Сертификаты: два человека, бонус, статистика, поводы написать | `js/rules/certs.js`; привязка к съёмке — `useCert` в `sections/shoots/index.js` |
 | Отзывы: чей отзыв, последняя съёмка для подписи | `js/rules/reviews.js`; блок в карточке клиента — `sections/clients/card.js` |
+| Расходы, общий поиск, «Кому пора написать» | `js/rules/expenses.js`, `search.js`, `toWrite` в `orgs.js`; экраны — `sections/expenses`, `search`, `write` |
+| Накладки по времени | `clashes` в `js/rules/agenda.js`, предупреждение — `sections/shoots/index.js` |
+| Меню и список «+» | `js/core/nav.js` (`GROUPS`, `ADD`) |
 | Подстановки в тексты `{имя}` | `js/rules/scripts.js` |
 | Этапы съёмки | `js/rules/stages.js` |
 | Настройки по умолчанию | `js/rules/settings.js` |
@@ -36,12 +39,12 @@
 | Поля, значки, шапка экрана | `js/core/ui.js`; поле «клиент» — `js/core/people.js` |
 | Цвета и шрифты / карточки / меню / таблицы, доска, прайс | `css/base.css` / `blocks.css` / `nav.css` / `sections.css`; главная, календарь, съёмки, настройки — `screens.css`; раскладка под компьютер (сетка форм, блоки в 2–3 колонки) — `wide.css` |
 
-Разделы: `today calendar shoots board clients orgs finance price scripts certs reviews promos calc settings dups lock`.
+Разделы: `today calendar shoots board clients orgs finance price scripts certs reviews promos calc settings dups lock expenses search write`.
 
 ## Как устроено
 - `rules/` — только расчёты, без браузера. Всё импортируется из `rules/index.js`.
 - Раздел экспортирует `{ routes, nav, actions, forms, input, ready }` (описание — в начале `core/router.js`). `data-act="имя"` → `actions`, `data-form="имя"` → `forms`. Имена уникальны на всё приложение.
-- Изменение данных — только `store.save(коллекция, { id, поля })` и `store.remove`. Коллекции: `clients shoots packages scripts types tasks settings columns promos certs reviews`. Новую добавить в `COLLECTIONS` (`rules/merge.js`).
+- Изменение данных — только `store.save(коллекция, { id, поля })` и `store.remove`. Коллекции: `clients shoots packages scripts types tasks settings columns promos certs reviews content expenses`. Новую добавить в `COLLECTIONS` (`rules/merge.js`).
 - Экран строится через html`…`: он экранирует текст. Готовый HTML строкой не вставлять.
 - Клиент: `kind` = `person | pair | org`, внутри `people[]` (имя, телефон, ник, день рождения). Кто именно снимался — поле `who` съёмки.
 - Дело (`tasks`): `kind` = `work | meeting | promise | personal`, `mins` — длительность. Личное в финансы и съёмки не попадает.

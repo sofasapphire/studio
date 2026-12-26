@@ -4,8 +4,6 @@ import { KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, columnsOf, 
 import { chatBox, chatOpen } from '../../core/chat.js';
 import { topRight } from '../today/view.js';
 const dur = (m) => (m < 60 ? `${m} мин` : `${String(m / 60).replace('.', ',')} ч`);
-// Перенос пальцем на телефоне неудобен, поэтому там под карточкой список колонок.
-const mover = (id, act, now, options) => html`<select class="move" data-move="${act}" data-id="${id}" aria-label="Переместить">${options.map(([v, n]) => html`<option value="${v}" ${v === now ? 'selected' : ''}>${n}</option>`)}</select>`;
 const DONE = '#a6dc5a', DUE_HUE = { late: '#ff8a85', today: '#c3e06a', week: '#5cc8f2', next: '#7ddbe0', later: '#a9bdf7', none: '#c6c8d2', done: DONE };
 const column = ({ id, act, name, hue, cards, add }) => html`<section class="col" data-drop="${act}" data-col="${id}" style="--h:${hue}"><h2>${name}<small>${cards.length}</small></h2>${add ? html`<button type="button" class="quick-add" data-act="quick" data-col="${id}" data-by="${act}" aria-label="Быстрая задача: ${name}">+</button>` : ''}${cards}</section>`;
 const VIEWS = [['list', 'Список'], ['board', 'Канбан'], ['due', 'Сроки']], KINDTABS = [['all', 'Все', ''], ['work', 'Рабочие', '/work'], ['content', 'Контент', '/content'], ['personal', 'Личные', '/personal'], ['shoots', 'Съёмки', '/shoots']];
@@ -14,8 +12,8 @@ export function boardView(d, tab, view, find) {
   const [now, , path] = KINDTABS.find((x) => x[0] === tab) || KINDTABS[0], shoots = now === 'shoots', content = now === 'content', today = todayISO(), cols = columnsOf(d);
   const cards = shoots ? [] : boardCards(d, cols, now, today), late = cards.filter((c) => dueOf(c, today) === 'late').length, add = !content;
   const body = shoots ? html`<div class="board">${shootColumns(d, today)}</div>` : view === 'list' ? taskList(d, cards, cols, today)
-    : html`<div class="board">${view === 'due' ? dueColumns(today).map(([id, name]) => column({ id, act: 'due', name, hue: DUE_HUE[id], add: add && !['late', 'done'].includes(id), cards: last(cards.filter((c) => dueOf(c, today) === id), id === 'done').map((c) => taskTile(d, c, today, 'due', id, dueColumns(today).filter((x) => x[0] !== 'late' || id === 'late'))) }))
-      : cols.filter((c) => !content || c.id !== 'c-promise' || cards.some((x) => x.col === c.id)).map((c, i) => column({ id: c.id, act: 'task', name: c.name, hue: c.done ? DONE : HUES[i % HUES.length], add: add && !c.done, cards: last(cards.filter((t) => t.col === c.id), c.done).map((t) => taskTile(d, t, today, 'task', c.id, cols.map((x) => [x.id, x.name]))) }))}</div>`;
+    : html`<div class="board">${view === 'due' ? dueColumns(today).map(([id, name]) => column({ id, act: 'due', name, hue: DUE_HUE[id], add: add && !['late', 'done'].includes(id), cards: last(cards.filter((c) => dueOf(c, today) === id), id === 'done').map((c) => taskTile(d, c, today)) }))
+      : cols.filter((c) => !content || c.id !== 'c-promise' || cards.some((x) => x.col === c.id)).map((c, i) => column({ id: c.id, act: 'task', name: c.name, hue: c.done ? DONE : HUES[i % HUES.length], add: add && !c.done, cards: last(cards.filter((t) => t.col === c.id), c.done).map((t) => taskTile(d, t, today)) }))}</div>`;
   return html`${head('Задачи', html`${topRight()}${shoots ? '' : html`<a class="btn small" href="${content ? '#/post/new' : `#/task/new${now === 'personal' ? '?kind=personal' : ''}`}">Создать</a>`}`)}
   <div class="tbar">${shoots ? '' : tabs(VIEWS.map(([k, n]) => [k, n, `#/board${path}?v=${k}`]), view)}<input type="search" data-find value="${find}" placeholder="Поиск по задачам" aria-label="Поиск по задачам">${late ? html`<a class="late" href="#/board${path}?v=due">Просрочены <b>${late}</b></a>` : ''}</div>
   <div class="chips scroll tkinds">${KINDTABS.map(([k, n, p]) => html`<a class="chip ${k === now ? 'on' : ''}" href="#/board${p}">${n}</a>`)}</div>
@@ -26,8 +24,10 @@ const color = (d, k) => (k === 'content' ? CONTENT_COLOR : kindColor(d, k)), lab
 export const pill = (t, today) => { const [text, cls] = duePill(t, today); return html`<span class="dpill ${cls}">${text}</span>`; };
 const extras = (t) => html`${t.checks && t.checks.length ? html`<span>${icon('check')}${t.checks.filter((x) => x.done).length}/${t.checks.length}</span>` : ''}${t.talk ? html`<span>${icon('chat')}${t.talk}</span>` : ''}${t.mins ? html`<span>${dur(t.mins)}</span>` : ''}`;
 const fire = (t) => (t.hot ? html`<span class="hot" title="Важно">${icon('fire')}</span>` : '');
-const taskTile = (d, t, today, act, col, options) => html`<article class="card kind ${t.done ? 'is-done' : ''}" draggable="true" data-card="${t.id}" data-text="${norm(`${t.title} ${t.about || ''} ${clientName(d, t.clientId) || ''}`)}" style="--c:${color(d, t.kind)}"><a class="whole" href="${t.href}"><b>${t.title}</b>${fire(t)}</a>
-  ${t.about ? html`<p class="sub">${t.about}</p>` : ''}${t.clientId ? html`<p class="sub">${clientName(d, t.clientId)}</p>` : ''}${t.kind === 'work' ? '' : html`<p class="tags"><i>${label(t.kind)}</i></p>`}<p class="tfoot">${pill(t, today)}${extras(t)}</p>${chatOpen(t.id)}${mover(t.id, act, col, options)}</article>`;
+// На телефоне перетаскивать неудобно: следующая стадия одной кнопкой рядом со сроком. Остальные стадии — внутри карточки.
+const nextStage = (d, t) => { if (t.done) return ''; const cols = columnsOf(d), doing = cols.find((c) => c.id === 'c-doing'), to = doing && t.col !== doing.id ? doing : cols.find((c) => c.done); return to ? html`<button type="button" class="tonext phone-only" data-act="tile-next" data-id="${t.id}" data-to="${to.id}">${to.done ? 'Готово' : 'В работу'}</button>` : ''; };
+const taskTile = (d, t, today) => html`<article class="card kind ${t.done ? 'is-done' : ''}" draggable="true" data-card="${t.id}" data-text="${norm(`${t.title} ${t.about || ''} ${clientName(d, t.clientId) || ''}`)}" style="--c:${color(d, t.kind)}"><a class="whole" href="${t.href}"><b>${t.title}</b>${fire(t)}</a>
+  ${t.about ? html`<p class="sub">${t.about}</p>` : ''}${t.clientId ? html`<p class="sub">${clientName(d, t.clientId)}</p>` : ''}${t.kind === 'work' ? '' : html`<p class="tags"><i>${label(t.kind)}</i></p>`}<p class="tfoot">${pill(t, today)}${extras(t)}${nextStage(d, t)}</p>${chatOpen(t.id)}</article>`;
 function taskList(d, cards, cols, today) {
   if (!cards.length) return empty('Здесь пока пусто.');
   const rows = [...cards.filter((c) => !c.done), ...last(cards.filter((c) => c.done), true).slice(0, 10)];
@@ -37,11 +37,11 @@ function taskList(d, cards, cols, today) {
     <span>${pill(t, today)}</span><span class="tcl">${clientName(d, t.clientId) || ''}</span><span class="tk"><i style="background:${color(d, t.kind)}"></i>${label(t.kind)}</span><span class="tst">${(byId(cols, t.col) || {}).name}</span></div>`)}</div>`;
 }
 function shootColumns(d, today) {
-  const st = settingsOf(d), options = STAGES.map((x) => [x.id, x.name]), open = alive(d.shoots).filter((s) => !s.cancelled && s.stage !== 'done').sort((a, b) => ((a.date || '9999') < (b.date || '9999') ? -1 : 1));
+  const st = settingsOf(d), open = alive(d.shoots).filter((s) => !s.cancelled && s.stage !== 'done').sort((a, b) => ((a.date || '9999') < (b.date || '9999') ? -1 : 1));
   return STAGES.filter((x) => x.id !== 'done').map((x, i) => column({ id: x.id, act: 'stage', name: x.name, hue: HUES[i % HUES.length], cards: open.filter((s) => (s.stage || 'lead') === x.id).map((s) => {
     const due = atLeast(s, 'shot') && !atLeast(s, 'delivered') ? deadlineOf(s, st) : '', name = clientName(d, s.clientId) || 'Без клиента';
     return html`<article class="card kind" draggable="true" data-card="${s.id}" data-text="${norm(name)}" style="--c:${SHOOT_COLOR}"><a class="whole" href="#/shoot/${s.id}"><b>${name}</b></a><p class="sub">Съёмка: ${s.date ? fmtDate(s.date) : 'без даты'}</p>
-      ${due ? html`<p class="tfoot">Отдать ${pill({ date: due }, today)}</p>` : ''}${(s.comments || []).length ? html`<p class="tfoot">${extras({ talk: s.comments.length })}</p>` : ''}${chatOpen(`shoot:${s.id}`)}${mover(s.id, 'stage', x.id, options)}</article>`;
+      ${due ? html`<p class="tfoot">Отдать ${pill({ date: due }, today)}</p>` : ''}${(s.comments || []).length ? html`<p class="tfoot">${extras({ talk: s.comments.length })}</p>` : ''}${chatOpen(`shoot:${s.id}`)}</article>`;
   }) }));
 }
 const shootOptions = (d, id) => [['', 'Не связано'], ...alive(d.shoots).filter((s) => s.id === id || (!s.cancelled && s.stage !== 'done')).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).map((s) => [s.id, `${clientName(d, s.clientId) || 'Без клиента'}${s.date ? ', ' + fmtDate(s.date) : ''}`])];

@@ -1,4 +1,5 @@
 // Акции и поводы написать. trigger: birthday — перед днём рождения, after — через afterDays после съёмки вида typeId, manual — вручную.
+import { callName } from './scripts.js';
 import { alive, byId, withDefaults } from './records.js';
 import { addDays, daysBetween, days, fmtDate } from './dates.js';
 import { atLeast } from './stages.js';
@@ -17,7 +18,7 @@ const PROMOS = [
 const WINDOW = 14, AGAIN = 300; // сколько дней повод актуален и через сколько можно повторить
 export const promosOf = (d) => withDefaults(PROMOS, d.promos);
 export const TRIGGERS = [['birthday', 'Перед днём рождения'], ['after', 'Через время после съёмки'], ['manual', 'Отправляю вручную']];
-export const fillPromo = (p, client, who) => (p.text || '').replace(/\{имя\}/gi, who || (client ? client.name : '…')).replace(/\{процент\}/gi, `${p.percent || 0}%`).replace(/\{подарок\}/gi, p.gift || '');
+export const fillPromo = (p, client, who) => (client && !callName(who || client.name) ? (p.text || '').replace(/^\{имя\},\s*(\S)/i, (m, x) => x.toUpperCase()) : p.text || '').replace(/\{имя\}/gi, client ? callName(who || client.name) : '…').replace(/\{процент\}/gi, `${p.percent || 0}%`).replace(/\{подарок\}/gi, p.gift || '');
 export function nextBirthday(iso, today) {
   const md = iso.slice(5) === '02-29' ? '02-28' : iso.slice(5), y = Number(today.slice(0, 4)), now = `${y}-${md}`;
   return now >= today ? now : `${y + 1}-${md}`;

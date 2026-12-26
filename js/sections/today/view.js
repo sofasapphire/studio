@@ -4,7 +4,7 @@ import { todo as contentTodo } from '../content/view.js';
 import { hasRecovery } from '../../core/store.js';
 import { camera } from './camera.js';
 
-export const topRight = () => html`<span class="phone"><span data-sync></span><a class="ib" href="#/settings" aria-label="Настройки">${icon('gear')}</a></span>`;
+export const topRight = () => html`<span class="phone"><span data-sync></span><a class="ib" href="#/search" aria-label="Поиск">${icon('search')}</a></span>`;
 const cash = (v) => Math.round(v).toLocaleString('ru-RU');
 export function todayView(d) {
   const today = todayISO(), st = settingsOf(d), cur = st.currency, list = reminders(d, today).filter((r) => !['task', 'content'].includes(r.kind)), month = today.slice(0, 7), live = alive(d.shoots).filter((s) => !s.cancelled);
@@ -30,7 +30,7 @@ export const taskForm = (date) => html`<form data-form="task"><label class="fiel
   <div class="two"><label class="field"><span>Дата</span><input type="date" name="date" value="${date}" required></label><label class="field"><span>Время</span><input type="time" name="time"></label></div><button class="btn small">Добавить</button></form>`;
 function remind(d, r) {
   const s = r.shootId && byId(d.shoots, r.shootId), texts = r.script && s ? scriptsFor(d, r.script, s.typeId) : [], sc = texts.find((x) => x.id === r.scriptId) || texts[0];
-  const to = r.taskId ? `#/task/${r.taskId}` : r.certId ? `#/cert/${r.certId}` : r.kind === 'promo' && r.promoId ? '#/promos' : r.shootId ? `#/shoot/${r.shootId}` : r.clientId ? `#/client/${r.clientId}` : '';
+  const to = r.taskId ? `#/task/${r.taskId}` : r.certId ? `#/cert/${r.certId}` : r.kind === 'write' ? '#/write' : r.kind === 'promo' && r.promoId ? '#/promos' : r.shootId ? `#/shoot/${r.shootId}` : r.clientId ? `#/client/${r.clientId}` : '';
   return html`<div class="card remind l${r.level}">${to ? html`<a href="${to}"><b>${r.name}</b></a>` : html`<b>${r.name}</b>`}<p>${r.title}</p>
     ${sc ? html`<details><summary>Текст сообщения</summary><p class="msg">${fillScript(sc.text, d, s)}</p><button class="btn small ghost" data-act="copy">Скопировать</button></details>` : ''}
     ${r.text ? html`<details><summary>Текст сообщения</summary><p class="msg">${r.text}</p><button class="btn small ghost" data-act="copy">Скопировать</button></details>` : ''}

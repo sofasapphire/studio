@@ -1,12 +1,12 @@
 // Организации: список с ритмом съёмок и блок внутри карточки клиента.
 import { html, head, tabs, empty } from '../../core/ui.js';
-import { alive, byId, todayISO, fmtDate, settingsOf, plural, moneyOf, rhythmOf, orgCandidates, clientKind, ORG_STATES, stageOf } from '../../rules/index.js';
+import { alive, byId, todayISO, fmtDate, settingsOf, plural, moneyOf, rhythmOf, toWrite, orgCandidates, clientKind, ORG_STATES, stageOf } from '../../rules/index.js';
 import { topRight } from '../today/view.js';
 const cash = (v) => Math.round(v).toLocaleString('ru-RU'), short = (iso) => (iso ? iso.split('-').reverse().join('.') : '—'), days = (n) => `${n} ${plural(n, 'день', 'дня', 'дней')}`;
 const total = (n, sum, cur) => (n ? `${n} ${plural(n, 'съёмка', 'съёмки', 'съёмок')}, ${cash(sum)} ${cur}` : 'съёмок не было');
 export function clientTabs(d, now) {
   const all = alive(d.clients), n = (f) => all.filter(f).length;
-  return tabs([['all', 'Все клиенты', '#/clients', all.length], ['person', 'Клиенты', '#/clients?k=person', n((c) => clientKind(c) === 'person')], ['pair', 'Пары', '#/clients?k=pair', n((c) => clientKind(c) === 'pair')], ['orgs', 'Организации', '#/orgs', n((c) => clientKind(c) === 'org')]], now);
+  return tabs([['all', 'Все клиенты', '#/clients', all.length], ['person', 'Клиенты', '#/clients?k=person', n((c) => clientKind(c) === 'person')], ['pair', 'Пары', '#/clients?k=pair', n((c) => clientKind(c) === 'pair')], ['orgs', 'Организации', '#/orgs', n((c) => clientKind(c) === 'org')], ['write', 'Пора написать', '#/write', toWrite(d, todayISO()).late.length]], now);
 }
 export function orgsView(d) {
   const today = todayISO(), cur = settingsOf(d).currency, order = { late: 0, wrote: 1, planned: 2, ok: 3, none: 4, sleep: 5 };
@@ -21,7 +21,7 @@ export function orgsView(d) {
 export function orgBlock(d, c) {
   const today = todayISO(), cur = settingsOf(d).currency, r = rhythmOf(d, c, today), shoots = alive(d.shoots).filter((s) => s.clientId === c.id && !s.cancelled).sort((a, b) => ((a.date || '9999') < (b.date || '9999') ? 1 : -1)), years = new Map();
   for (const s of shoots) { const y = s.date ? s.date.slice(0, 4) : 'Без даты'; years.set(y, [...(years.get(y) || []), s]); }
-  return html`<section class="panel"><div class="row"><h2>${ORG_STATES[r.state]}</h2>${r.state === 'late' ? html`<button class="chip" data-act="org-wrote" data-id="${c.id}">Сообщение отправлено</button>` : ''}</div>
+  return html`<section class="panel org-rhythm"><div class="row"><h2>${ORG_STATES[r.state]}</h2>${r.state === 'late' ? html`<button class="chip" data-act="org-wrote" data-id="${c.id}">Сообщение отправлено</button>` : ''}</div>
     <dl><div><dt>Обычно снимаете</dt><dd>${r.every ? `раз в ${days(r.every)}` : 'пока мало съёмок'}</dd></div>${r.since ? html`<div><dt>Последняя была</dt><dd>${days(r.since)} назад</dd></div>` : ''}<div><dt>В этом году</dt><dd>${total(r.yearCount, r.yearSum, cur)}</dd></div></dl></section>
   <a class="btn phone-only" href="#/shoot/new?client=${c.id}">Новая съёмка</a>
   ${years.size ? html`<section class="panel years-list"><h2>История съёмок</h2>${[...years].map(([y, l], i) => html`<details ${i ? '' : 'open'}><summary>${y}: ${l.length} ${plural(l.length, 'съёмка', 'съёмки', 'съёмок')}, ${cash(l.reduce((a, s) => a + moneyOf(s).net, 0))} ${cur}</summary>${l.map((s) => html`<a class="line" href="#/shoot/${s.id}"><time>${s.date ? fmtDate(s.date, { day: 'numeric', month: 'short' }) : '—'}<small>${s.time || ''}</small></time><span><b>${[(byId(d.types, s.typeId) || {}).name || 'Съёмка', s.place].filter(Boolean).join(', ')}</b><small>${[s.who, s.about, (s.comments || []).map((x) => x.text).join(' ')].filter(Boolean).join(' · ')}</small></span><em>${s.price === '' || s.price == null ? stageOf(s).name : `${moneyOf(s).total} ${cur}`}</em></a>`)}</details>`)}</section>` : ''}`;

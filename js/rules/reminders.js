@@ -6,7 +6,7 @@ import { deadlineOf } from './loyalty.js';
 import { addDays, daysBetween, days, fmtDate } from './dates.js';
 import { kindOf } from './tasks.js';
 import { certState, CERT_WARN, certMessages, recipientOf } from './certs.js';
-import { rhythmOf } from './orgs.js';
+import { rhythmOf, toWrite } from './orgs.js';
 import { contentItems } from './content.js';
 import { promosDue } from './promos.js';
 
@@ -61,6 +61,7 @@ export function reminders(d, today) {
     const r = rhythmOf(d, c, today);
     if (r.state === 'late') out.push({ kind: 'org', level: 1, clientId: c.id, name: c.name, title: `Обычно снимаете раз в ${days(r.every)}, прошло ${days(r.since)}. Напиши им` });
   }
+  const write = toWrite(d, today).late.length; if (write) out.push({ kind: 'write', level: 1, name: 'Постоянные клиенты', title: `Пора написать: ${write}` });
   for (const x of promosDue(d, today)) out.push({ kind: 'promo', level: 1, name: x.client.name, clientId: x.client.id, promoId: x.promo.id, title: `${x.promo.name}: ${x.why}` });
   return out.sort((a, b) => b.level - a.level);
 }

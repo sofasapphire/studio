@@ -135,7 +135,7 @@ export function syncNow() {
 
 // Сохранить запись: обновляет время правки, пишет на устройство, через пару секунд отправляет в репозиторий.
 export async function save(collection, record) {
-  const list = data[collection], i = list.findIndex((x) => x.id === record.id);
+  const list = data[collection] || (data[collection] = []), i = list.findIndex((x) => x.id === record.id);
   const old = i >= 0 ? list[i] : { createdOn: todayISO() };
   const next = { ...old, ...record, id: record.id || uid(), updatedAt: Math.max(Date.now(), (old.updatedAt || 0) + 1) };
   if (i >= 0) list[i] = next; else list.push(next);

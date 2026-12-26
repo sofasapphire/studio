@@ -109,7 +109,7 @@ export default {
     async client(v, f) {
       if (f.dataset.id) {
         const old = byId(store.data.clients, f.dataset.id), alone = v.kind === 'person' && (old.people || []).length;
-        await store.save('clients', { id: old.id, kind: v.kind, name: v.name.trim(), discount: v.discount === '' ? '' : Number(v.discount), everyDays: Number(v.everyDays) || '', noPromo: !v.promo, ...(alone && dissolve(old)) });
+        await store.save('clients', { id: old.id, kind: v.kind, name: v.name.trim(), discount: v.discount === '' ? '' : Number(v.discount), everyDays: Number(v.everyDays) || '', noPromo: !v.promo, ...(f.write && { noWrite: !v.write }), ...(alone && dissolve(old)) });
         if (!(v.org && await moveToOrg(old.id, v.org))) go(`#/client/${old.id}`); return;
       }
       const ref = isReferral(v.source) ? findReferrer(store.data, v.referrer, '', '') : { id: '' }; if (ref.error) throw new Error(`Кто посоветовал: ${ref.error}`);

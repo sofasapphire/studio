@@ -15,11 +15,12 @@ export function calendarView(d, _, q) {
   const span = wide ? 7 : 3, start = v === 'week' ? (wide ? addDays(day, -weekday(day)) : day) : day;
   const prev = { month: monthShift(day, -1), year: `${Number(day.slice(0, 4)) - 1}-01-01`, week: addDays(start, -span), day: addDays(day, -1) }[v], next = { month: monthShift(day, 1), year: `${Number(day.slice(0, 4)) + 1}-01-01`, week: addDays(start, span), day: addDays(day, 1) }[v];
   const title = { month: () => cap(fmtDate(day, { month: 'long', year: 'numeric' }).replace(' г.', '')), year: () => day.slice(0, 4), day: () => cap(fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long' })), week: () => `${fmtDate(start, { day: 'numeric', month: 'short' })} – ${fmtDate(addDays(start, span - 1), { day: 'numeric', month: 'short', year: 'numeric' }).replace(' г.', '')}` }[v]();
+  const here = { month: day.slice(0, 7) === today.slice(0, 7), year: day.slice(0, 4) === today.slice(0, 4), day: day === today, week: today >= start && today <= addDays(start, span - 1) }[v];
   const inMonth = alive(d.shoots).filter((s) => !s.cancelled && (s.date || '').startsWith(day.slice(0, v === 'year' ? 4 : 7))), done = inMonth.filter((s) => atLeast(s, 'shot')).length;
   const body = { month: monthGrid, week: timeGrid, day: timeGrid, year: yearGrid }[v];
   return html`${head('Календарь', topRight())}
   <div class="stats"><div><b>${inMonth.length - done}</b><span>осталось отснять</span></div><div><b>${done}</b><span>снято</span></div><div><b>${inMonth.length}</b><span>${v === 'year' ? 'съёмок в году' : 'съёмок в месяце'}</span></div></div>
-  <div class="calbar"><div class="calnav"><a class="ib" href="${url({ d: prev })}" aria-label="Назад">${icon('back')}</a><h2>${title}</h2><a class="ib" href="${url({ d: next })}" aria-label="Вперёд">${icon('next')}</a><a class="chip" href="${url({ d: today })}">Сегодня</a></div>
+  <div class="calbar"><div class="calnav"><a class="ib" href="${url({ d: prev })}" aria-label="Назад">${icon('back')}</a><h2>${title}</h2><a class="ib" href="${url({ d: next })}" aria-label="Вперёд">${icon('next')}</a><button class="chip ${here ? '' : 'on'}" data-act="cal-today" data-to="${url({ d: today })}">Сегодня</button></div>
     ${tabs([['day', 'День'], ['week', wide ? 'Неделя' : '3 дня'], ['month', 'Месяц'], ['year', 'Год']].map(([k, t]) => [k, t, url({ v: k })]), v)}
     ${v === 'year' ? '' : tabs(FILTERS.map(([k, t]) => [k, t, url({ f: k })]), f)}</div>
   ${body({ d, today, wide, v, f, day, picked, url, start: v === 'week' ? start : day, span: v === 'week' ? span : 1 })}

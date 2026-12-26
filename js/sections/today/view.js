@@ -1,4 +1,4 @@
-import { html, head, icon, empty, select } from '../../core/ui.js';
+import { html, head, icon, empty, select, themeButton } from '../../core/ui.js';
 import { dupCount, reminders, todayISO, fmtDate, atLeast, stageOf, summary, incomeOf, KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, moneyOf, settingsOf, scriptsFor, fillScript, STAGES } from '../../rules/index.js';
 import { hasRecovery } from '../../core/store.js';
 import { typeColor } from '../shoots/view.js';
@@ -11,7 +11,7 @@ export function todayView(d) {
   const soon = live.filter((s) => s.date >= today && !atLeast(s, 'shot')).sort((a, b) => (a.date + (a.time || '') < b.date + (b.time || '') ? -1 : 1)), tasks = alive(d.tasks).filter((t) => !t.done && (!t.date || t.date <= today)).sort((a, b) => ((a.date || '9') + (a.time || '99') < (b.date || '9') + (b.time || '99') ? -1 : 1));
   const income = summary(incomeOf(d, today).filter((x) => x.date.startsWith(month))).sum, plan = soon.filter((s) => s.date.startsWith(month)), ahead = plan.filter((s) => s.date > today).reduce((a, s) => a + moneyOf(s).net, 0), goal = Number(st.monthGoal) || 0, pct = goal ? Math.round((income / goal) * 100) : 0;
   const give = live.filter((s) => atLeast(s, 'shot') && !atLeast(s, 'delivered')).length, wait = live.filter((s) => s.stage !== 'lead').reduce((a, s) => a + moneyOf(s).left, 0);
-  return html`${head('Сегодня', topRight())}<p class="date">${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+  return html`${head('Сегодня', html`<span class="phone">${themeButton()}</span>${topRight()}`)}<p class="date">${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
   ${hasRecovery() ? '' : html`<a class="card remind l2" href="#/settings/safety"><b>Создай код восстановления</b><p>Он вернёт доступ, если забудешь пароль.</p></a>`}
   ${dupCount(d) ? html`<a class="card remind l2" href="#/dups"><b>Нашлись повторы: ${dupCount(d)}</b><p>Посмотри и объедини одинаковые съёмки и клиентов.</p></a>` : ''}
   <div class="home">

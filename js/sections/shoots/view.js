@@ -97,9 +97,8 @@ export function shootForm(d, id, q) {
   <form data-form="shoot" data-id="${s.id || ''}" class="panel">${cert ? html`<input type="hidden" name="cert" value="${cert.id}"><p class="sub">По сертификату на ${cert.amount || 0} ${st.currency}${cert.buyerId ? `, подарок от: ${(byId(d.clients, cert.buyerId) || {}).name || ''}` : ''}. Укажи, кто пришёл.</p>` : ''}
     ${clientField(d, cert ? 'Кто пришёл' : 'Клиент', 'client', s.clientId, { required: true, text: cert ? cert.recipient : '' })}<p class="hint" id="client-hint"></p><input type="hidden" name="who" value="${s.who || ''}">
     <div class="two">${field('Дата', 'date', s.date, { type: 'date' })}${field('Время', 'time', s.time, { type: 'time' })}</div><p class="hint warn" id="date-hint" role="status"></p>
-    ${select('Вид съёмки', 'typeId', s.typeId, [['', 'Выбрать'], ...typesOf(d).map((t) => [t.id, t.name])])}
-    ${select('Пакет', 'packageId', s.packageId, [['', 'Без пакета'], ...alive(d.packages).map((x) => [x.id, `${x.name}${x.price ? `, ${x.price} ${st.currency}` : ''}`])])}
-    <div class="two">${field(`Цена, ${st.currency}`, 'price', s.price, { type: 'number', mode: 'decimal', min: 0 })}${field('Часов', 'hours', s.hours, { type: 'number', mode: 'decimal', min: 0 })}</div>
+    ${select('Вид съёмки', 'typeId', s.typeId, [['', 'Выбрать'], ...typesOf(d).map((t) => [t.id, t.name])])}<input type="hidden" name="packageId" value="${s.packageId || ''}">
+    <div class="two">${field('Часов', 'hours', s.hours, { type: 'number', mode: 'decimal', min: 0 })}${field(`Сумма, ${st.currency}`, 'price', s.price, { type: 'number', mode: 'decimal', min: 0 })}</div>
     ${field('Место', 'place', s.place)}
     <details ${isNew && !q.get('price') ? '' : 'open'}><summary>Скидка, сроки, галерея, доли</summary>
       ${field('Скидка, %', 'discount', s.discount, { type: 'number', mode: 'decimal', min: 0 })}

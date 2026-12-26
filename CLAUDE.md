@@ -16,6 +16,8 @@
 | Подстановки в тексты `{имя}` | `js/rules/scripts.js` |
 | Этапы съёмки | `js/rules/stages.js` |
 | Настройки по умолчанию | `js/rules/settings.js` |
+| Светлая и чёрная тема | `js/core/theme.js`, цвета — переменные в начале `css/base.css` (новый цвет задавать в обеих темах) |
+| Скрипты по этапам, стандартные тексты | `js/rules/scripts.js`, `js/sections/scripts/` |
 | Карточка клиента, поля с автосохранением | `js/sections/clients/card.js`, `quickSave` в `index.js` |
 | Описание клиента и съёмки одной строкой | `js/rules/about.js` |
 | Повторы | `js/rules/dups.js` |

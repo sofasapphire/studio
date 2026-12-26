@@ -5,11 +5,21 @@ export const norm = (v) => String(v || '').toLowerCase().replace(/ё/g, 'е').re
 const blank = (v) => v === '' || v == null || (Array.isArray(v) && !v.length);
 const groups = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x); if (k) m.set(k, [...(m.get(k) || []), x]); } return [...m.values()].filter((g) => g.length > 1); };
 
+// Разные записи одного вида: «Свадьба», «Свадебная съёмка», «Свадьбы». Сравниваются без слов «съёмка» и «фотосессия».
+const SAME = [
+  ['репортаж', 'репортажи', 'репортажная', 'репортажные', 'праздник', 'праздники', 'репортаж и праздник', 'репортаж и праздники'], ['свадьба', 'свадьбы', 'свадебная', 'свадебные'],
+  ['love story', 'lovestory', 'лав стори', 'лавстори'], ['семья', 'семейная', 'семейные'], ['беременность', 'беременная', 'беременные'], ['портрет', 'портреты', 'портретная', 'портретные'],
+  ['коммерция', 'коммерческая', 'коммерческие'], ['школа', 'школы', 'школы и сады', 'школа и сад', 'школы и садики'], ['прочее', 'другое', 'разное'],
+];
+export function typeKey(name) {
+  const k = norm(name).replace(/[^a-zа-я0-9]+/g, ' ').replace(/(^| )(съемк|фотосесси|фотосъемк)[а-я]*(?= |$)/g, ' ').replace(/\s+/g, ' ').trim(), g = SAME.find((x) => x.includes(k));
+  return g ? g[0] : k || norm(name);
+}
 // Виды: { from: старый id, to: оставшийся id }. Выбор одинаковый на всех устройствах.
 export function typeMoves(d) {
   const best = new Map(), rank = (t) => [t.order == null ? 1 : 0, t.id];
-  for (const t of alive(d.types)) { const k = norm(t.name), o = best.get(k); if (!o || String(rank(t)) < String(rank(o))) best.set(k, t); }
-  return (d.types || []).map((t) => ({ from: t.id, to: (best.get(norm(t.name)) || t).id })).filter((x) => x.from !== x.to);
+  for (const t of alive(d.types)) { const k = typeKey(t.name), o = best.get(k); if (!o || String(rank(t)) < String(rank(o))) best.set(k, t); }
+  return (d.types || []).map((t) => ({ from: t.id, to: (best.get(typeKey(t.name)) || t).id })).filter((x) => x.from !== x.to);
 }
 export const sameClients = (d) => groups(alive(d.clients), (c) => norm(c.name)).map((g) => g.sort((a, b) => (a.id < b.id ? -1 : 1)));
 

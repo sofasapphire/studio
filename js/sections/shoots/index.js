@@ -41,7 +41,7 @@ export default {
     const l = hints(f), n = e.target.name;
     if (n === 'client') f.who.value = findClient(store.data, f.client.value).person || '';
     if (n === 'client' && !f.dataset.id && !(f.cert && f.cert.value)) f.discount.value = l && l.percent ? l.percent : '';
-    if (n === 'packageId') { const p = byId(store.data.packages, f.packageId.value); if (p) { f.price.value = p.price; f.hours.value = p.hours; if (p.typeId) f.typeId.value = p.typeId; } }
+    if (n === 'typeId') f.packageId.value = ''; // пакет приходит только из прайс-листа и сертификата и к другому виду не подходит
   },
   actions: {
     'shoots-more'() { listFilter.all = true; render(); },

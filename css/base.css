@@ -3,7 +3,9 @@
 @font-face{font-family:Cormorant;src:url(../fonts/cormorant-latin.woff2);font-weight:300 700;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
 @font-face{font-family:Jost;src:url(../fonts/jost-cyrillic.woff2);font-weight:100 900;unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:Jost;src:url(../fonts/jost-latin.woff2);font-weight:100 900;unicode-range:U+0000-00FF,U+2000-206F,U+2212}
-:root{--bg:#faf8f6;--card:#fff;--tint:#e9e8f4;--ink:#2a2940;--muted:#6a6780;--accent:#5b5ea6;--dark:#3b3965;--line:#e3dde4;--red:#a8324a;color-scheme:light}
+:root{--bg:#faf8f6;--card:#fff;--tint:#e9e8f4;--ink:#2a2940;--muted:#6a6780;--accent:#5b5ea6;--dark:#3b3965;--line:#e3dde4;--red:#a8324a;--fill:#5b5ea6;--deep:#3b3965;--edge:#cbc8de;--field:#fff;--raise:#fff;--mix:14%;--alert:#fbeff1;--alertline:#ecccd3;--good:#2f7a5c;--due:#a3581c;--cam1:#fbe6f0;--cam2:#dcd7fb;--cam3:#f1eefc;--camline:#dcd6f3;--pill:#ffffffb3;color-scheme:light}
+/* Чёрная тема: те же лавандовые акценты. fill и dark — фон под белым текстом, accent и deep — цвет текста */
+:root[data-theme=dark]{--bg:#131219;--card:#1d1c26;--tint:#2b2a3e;--ink:#edecf6;--muted:#a7a4bc;--accent:#b0b2f0;--dark:#5b5ea6;--line:#34323f;--red:#f38ca0;--deep:#cfcff8;--edge:#48465e;--field:#262531;--raise:#474566;--mix:28%;--alert:#3a222a;--alertline:#5d333f;--good:#7cc9a8;--due:#e8a66c;--cam1:#43304a;--cam2:#37335f;--cam3:#24223a;--camline:#3f3b5f;--pill:#ffffff1f;color-scheme:dark}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 Jost,system-ui,sans-serif;-webkit-text-size-adjust:100%}
 a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}

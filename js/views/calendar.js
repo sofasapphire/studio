@@ -12,7 +12,7 @@ export function calendarView(d, _, q) {
   const title = new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString('ru-RU', { month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', '');
   const show = shoots.filter((s) => !day || s.date === day), showT = tasks.filter((t) => (day ? t.date === day : !t.done));
   return html`${head('Календарь', topRight())}
-  <div class="stats"><div><b>${shoots.length}</b><span>съёмок в месяце</span></div><div><b>${done}</b><span>снято</span></div><div><b>${shoots.length - done}</b><span>впереди</span></div></div>
+  <div class="stats"><div><b>${shoots.length - done}</b><span>осталось отснять</span></div><div><b>${done}</b><span>снято</span></div><div><b>${shoots.length}</b><span>съёмок в месяце</span></div></div>
   <div class="cal"><div class="row"><a class="ib" href="#/calendar?m=${shift(ym, -1)}" aria-label="Прошлый месяц">${icon('back')}</a><h2>${title}</h2><a class="ib" href="#/calendar?m=${shift(ym, 1)}" aria-label="Следующий месяц">${icon('next')}</a></div>
   <div class="grid">${['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'].map((x) => html`<span class="wd">${x}</span>`)}${Array.from({ length: first }, () => html`<span></span>`)}
   ${Array.from({ length: count }, (_, i) => { const iso = `${ym}-${pad(i + 1)}`, on = shoots.filter((s) => s.date === iso);

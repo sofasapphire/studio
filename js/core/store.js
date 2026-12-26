@@ -1,9 +1,9 @@
 // Хранилище: данные в памяти, зашифрованная копия на устройстве и в закрытом репозитории.
 import { newHeader, deriveKey, seal, open, toB64, fromB64 } from './crypto.js';
 import { checkRepo, readFile, writeFile } from './github.js';
-import { emptyData, merge, alive, norm, todayISO, COLLECTIONS } from '../rules/index.js';
+import { planChanges, emptyData, merge, alive, norm, todayISO, COLLECTIONS } from '../rules/index.js';
 
-const FILE = 'data.enc.json';
+const FILE = 'data.enc.json', PLAN = 'content.json';
 const idb = new Promise((ok, no) => {
   const r = indexedDB.open('sofa-sistema', 1);
   r.onupgradeneeded = () => r.result.createObjectStore('kv');
@@ -115,12 +115,19 @@ async function cycle(attempt = 0) {
   }
   if (version !== started) return cycle(0);
 }
+// Контент-план лежит рядом с данными отдельным файлом: его готовит Claude после согласования. Читаем после объединения, чтобы не затереть отметки с другого устройства.
+async function pullPlan() {
+  let plan; try { plan = await readFile(conn, PLAN); } catch (e) { if (e instanceof SyntaxError) { console.warn('Контент-план не прочитан', e.message); return; } throw e; }
+  const list = plan ? planChanges(data, plan.json) : []; if (!list.length) return;
+  for (const r of list) await save('content', r);
+  await cycle(); onChange('data');
+}
 export function syncNow() {
   clearTimeout(timer);
   if (!conn) return Promise.resolve();
   if (running) return running;
   setState('busy');
-  running = cycle().then(() => setState('ok'), (e) => {
+  running = cycle().then(pullPlan).then(() => setState('ok'), (e) => {
     if (e instanceof TypeError || !navigator.onLine) setState('wait', 'Нет связи, отправлю позже'); else setState('error', e.message);
   }).finally(() => { running = null; });
   return running;

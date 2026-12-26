@@ -17,3 +17,6 @@
 .say{margin:12px;padding:12px 14px;background:var(--bg);border-radius:10px}.say header{display:flex;justify-content:space-between;align-items:center;gap:12px}.say header b{font-weight:500}.say .btn{margin:0;flex:none}.say .link{font-size:14px}
 @media(min-width:900px){.types{flex-wrap:wrap}.talk{grid-template-columns:2fr 1fr 1fr;max-width:1000px}.talk .field:first-of-type{grid-column:auto}.talkway{display:grid;grid-template-columns:230px minmax(0,760px);gap:28px;align-items:start}.path{top:16px;flex-direction:column;gap:2px;overflow:visible;padding-top:24px}.path span{display:block;font-size:13px;color:var(--muted);margin:10px 10px 2px}.path button{border:0;background:none;text-align:left;border-radius:10px;padding:8px 10px;font-size:15px}.path button:hover{background:var(--tint)}.step{scroll-margin-top:16px}}
 .years .chip{font-weight:500}.years small{font-weight:400;opacity:.75}
+
+/* контент-план */
+.mnav{max-width:420px;margin:20px 0 8px}.mnav h2{text-align:center;order:0;white-space:nowrap}.step-tick{display:flex;gap:12px;align-items:flex-start;padding:8px 0}.step-tick small{display:block}.prep{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px;margin:8px 0}

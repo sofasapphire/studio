@@ -7,6 +7,7 @@ import { addDays, daysBetween, days, fmtDate } from './dates.js';
 import { kindOf } from './tasks.js';
 import { certState, CERT_WARN, certMessages, recipientOf } from './certs.js';
 import { rhythmOf } from './orgs.js';
+import { contentItems } from './content.js';
 import { promosDue } from './promos.js';
 
 // --- напоминания ---
@@ -50,6 +51,7 @@ export function reminders(d, today) {
     const c = byId(d.clients, t.clientId);
     out.push({ kind: 'task', level: t.date < today ? 3 : 2, title: t.title + (t.time ? ` в ${t.time}` : ''), name: (c ? c.name : kindOf(t) === 'personal' ? 'Личное' : t.promise ? 'Обещание' : 'Моё дело') + (t.date < today ? `, с ${fmtDate(t.date)}` : ''), taskId: t.id });
   }
+  for (const x of contentItems(d)) if (!x.done && x.date <= today) out.push({ kind: 'content', level: x.date < today ? 3 : 2, name: 'Instagram' + (x.date < today ? `, с ${fmtDate(x.date)}` : ''), title: x.title + (x.time ? ` в ${x.time}` : ''), postId: x.post.id });
   for (const c of alive(d.certs)) {
     const left = certState(c, today) === 'active' && c.validUntil ? daysBetween(today, c.validUntil) : null;
     if (left !== null && left <= CERT_WARN) out.push({ kind: 'cert', level: 1, certId: c.id, name: (byId(d.clients, recipientOf(d, c)) || {}).name || c.recipient || (byId(d.clients, c.buyerId) || {}).name || 'Сертификат', title: `Сертификат ${left ? 'закончится через ' + days(left) : 'заканчивается сегодня'}, предложи дату` });

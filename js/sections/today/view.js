@@ -1,14 +1,16 @@
 import { html, head, icon, empty, select, themeButton } from '../../core/ui.js';
-import { dupCount, reminders, todayISO, fmtDate, atLeast, stageOf, summary, incomeOf, KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, moneyOf, settingsOf, scriptsFor, fillScript, STAGES, SHOOT_COLOR } from '../../rules/index.js';
+import { dupCount, reminders, todayISO, fmtDate, atLeast, stageOf, summary, incomeOf, KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, moneyOf, settingsOf, scriptsFor, fillScript, STAGES, SHOOT_COLOR, contentItems } from '../../rules/index.js';
+import { todo as contentTodo } from '../content/view.js';
 import { hasRecovery } from '../../core/store.js';
 import { camera } from './camera.js';
 
 export const topRight = () => html`<span class="phone"><span data-sync></span><a class="ib" href="#/settings" aria-label="Настройки">${icon('gear')}</a></span>`;
 const cash = (v) => Math.round(v).toLocaleString('ru-RU');
 export function todayView(d) {
-  const today = todayISO(), st = settingsOf(d), cur = st.currency, list = reminders(d, today).filter((r) => r.kind !== 'task'), month = today.slice(0, 7), live = alive(d.shoots).filter((s) => !s.cancelled);
+  const today = todayISO(), st = settingsOf(d), cur = st.currency, list = reminders(d, today).filter((r) => !['task', 'content'].includes(r.kind)), month = today.slice(0, 7), live = alive(d.shoots).filter((s) => !s.cancelled);
   const soon = live.filter((s) => s.date >= today && !atLeast(s, 'shot')).sort((a, b) => (a.date + (a.time || '') < b.date + (b.time || '') ? -1 : 1)), tasks = alive(d.tasks).filter((t) => !t.done && (!t.date || t.date <= today)).sort((a, b) => ((a.date || '9') + (a.time || '99') < (b.date || '9') + (b.time || '99') ? -1 : 1));
   const income = summary(incomeOf(d, today).filter((x) => x.date.startsWith(month))).sum, plan = soon.filter((s) => s.date.startsWith(month)), ahead = plan.filter((s) => s.date > today).reduce((a, s) => a + moneyOf(s).net, 0), goal = Number(st.monthGoal) || 0, pct = goal ? Math.round((income / goal) * 100) : 0;
+  const content = contentItems(d).filter((x) => !x.done && x.date <= today);
   const give = live.filter((s) => atLeast(s, 'shot') && !atLeast(s, 'delivered')).length, wait = live.filter((s) => s.stage !== 'lead').reduce((a, s) => a + moneyOf(s).left, 0);
   return html`${head('Сегодня', html`<span class="phone">${themeButton()}</span>${topRight()}`)}<p class="date">${fmtDate(today, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
   ${hasRecovery() ? '' : html`<a class="card remind l2" href="#/settings/safety"><b>Создай код восстановления</b><p>Он вернёт доступ, если забудешь пароль.</p></a>`}
@@ -18,8 +20,8 @@ export function todayView(d) {
     <section class="widget"><div class="row"><h2>Ближайшие съёмки</h2><a class="link" href="#/shoots">Все съёмки</a></div>
       ${soon.length ? soon.slice(0, 5).map((s) => html`<a class="line" href="#/shoot/${s.id}" style="--c:${SHOOT_COLOR}"><time>${fmtDate(s.date, { day: 'numeric', month: 'short' })}<small>${s.time || ''}</small></time><span><b>${(byId(d.clients, s.clientId) || {}).name || 'Без клиента'}</b><small>${[(byId(d.types, s.typeId) || {}).name, s.place].filter(Boolean).join(' · ')}</small></span><em>${stageOf(s).name}</em></a>`) : empty('Съёмок впереди пока нет.', html`<a class="btn small" href="#/shoot/new">Новая съёмка</a>`)}</section>
     <section class="widget"><div class="row"><h2>Задачи на сегодня</h2><a class="link" href="#/board">Все задачи</a></div>
-      <div class="todos">${tasks.slice(0, 8).map((t) => html`<div class="todo" style="--c:${kindColor(d, kindOf(t))}"><button class="check" data-act="task-done" data-id="${t.id}" aria-label="Готово: ${t.title}"></button><a href="#/task/${t.id}"><b>${t.title}</b><small>${[(byId(d.clients, t.clientId) || {}).name || kindName(kindOf(t)), t.date && t.date < today ? `с ${fmtDate(t.date)}` : ''].filter(Boolean).join(' · ')}</small></a><time>${t.time || ''}</time></div>`)}</div>
-      ${tasks.length ? '' : html`<p class="sub">Дел на сегодня нет.</p>`}<details class="add"><summary>Добавить дело или встречу</summary>${taskForm(today)}</details></section>
+      <div class="todos">${content.slice(0, 5).map((x) => contentTodo(x, today))}${tasks.slice(0, 8).map((t) => html`<div class="todo" style="--c:${kindColor(d, kindOf(t))}"><button class="check" data-act="task-done" data-id="${t.id}" aria-label="Готово: ${t.title}"></button><a href="#/task/${t.id}"><b>${t.title}</b><small>${[(byId(d.clients, t.clientId) || {}).name || kindName(kindOf(t)), t.date && t.date < today ? `с ${fmtDate(t.date)}` : ''].filter(Boolean).join(' · ')}</small></a><time>${t.time || ''}</time></div>`)}</div>
+      ${tasks.length || content.length ? '' : html`<p class="sub">Дел на сегодня нет.</p>`}<details class="add"><summary>Добавить дело или встречу</summary>${taskForm(today)}</details></section>
     <section class="widget"><h2>Напоминания</h2>${list.length ? html`<div class="list">${list.slice(0, 6).map((r) => remind(d, r))}</div>${list.length > 6 ? html`<details><summary>Ещё ${list.length - 6}</summary><div class="list">${list.slice(6).map((r) => remind(d, r))}</div></details>` : ''}` : html`<p class="sub">На сегодня всё сделано.</p>`}</section>
     <section class="widget totals"><a href="#/shoots"><b>${plan.length}</b><small>осталось отснять в этом месяце</small></a><a href="#/board/shoots"><b>${give}</b><small>нужно отдать фото</small></a><a href="#/finance"><b>${cash(wait)}</b><small>ещё доплатят, ${cur}</small></a></section>
   </div>`;

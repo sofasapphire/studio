@@ -1,6 +1,7 @@
 // События календаря: съёмки и дела одним списком, время в минутах от начала дня.
 import { alive, byId, SHOOT_COLOR } from './records.js';
 import { num } from './money.js';
+import { contentItems, formatName, CONTENT_COLOR } from './content.js';
 import { kindOf, kindColor } from './tasks.js';
 const mins = (t) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
 export const FILTERS = [['all', 'Все'], ['shoots', 'Съёмки'], ['meeting', 'Встречи'], ['personal', 'Личное']];
@@ -13,6 +14,7 @@ export function eventsOf(d, from, to, filter = 'all') {
   if (filter !== 'shoots') for (const t of alive(d.tasks)) if (inside(t) && (filter === 'all' || kindOf(t) === filter)) {
     out.push({ id: t.id, task: t, date: t.date, time: t.time || '', start: mins(t.time), len: num(t.mins) || 30, known: num(t.mins) > 0, title: t.title, sub: (byId(d.clients, t.clientId) || {}).name || '', color: kindColor(d, kindOf(t)), href: `#/task/${t.id}`, group: kindOf(t) === 'personal' ? 'Личное' : 'Дела', done: !!t.done });
   }
+  if (filter === 'all') for (const x of contentItems(d)) if (inside(x)) out.push({ id: `${x.post.id}/${x.step ? x.step.id : ''}`, date: x.date, time: x.time || '', start: mins(x.time), len: 30, known: false, title: x.title, sub: formatName(x.post.format), color: CONTENT_COLOR, href: `#/post/${x.post.id}`, group: 'Контент', done: x.done });
   return out.sort((a, b) => (a.date + (a.time || '0') < b.date + (b.time || '0') ? -1 : 1));
 }
 // Сколько часов занято: только там, где длительность указана.

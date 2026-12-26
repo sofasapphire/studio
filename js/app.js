@@ -16,10 +16,11 @@ import price from './sections/price/index.js';
 import scripts from './sections/scripts/index.js';
 import certs from './sections/certs/index.js';
 import promos from './sections/promos/index.js';
+import content from './sections/content/index.js';
 import calc from './sections/calc/index.js';
 import settings from './sections/settings/index.js';
 import dups, { tidyTypes } from './sections/dups/index.js';
-const SECTIONS = [lock, today, calendar, shoots, board, clients, orgs, reviews, finance, price, scripts, certs, promos, calc, settings, dups, { routes: { more: moreView } }];
+const SECTIONS = [lock, today, calendar, shoots, board, content, clients, orgs, reviews, finance, price, scripts, certs, promos, calc, settings, dups, { routes: { more: moreView } }];
 SECTIONS.forEach(register);
 
 store.setListener((what) => {

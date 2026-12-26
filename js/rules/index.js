@@ -18,3 +18,4 @@ export * from './finance.js';
 export * from './dups.js';
 export * from './merge.js';
 export * from './digest.js';
+export * from './content.js';

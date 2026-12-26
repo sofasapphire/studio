@@ -1,7 +1,7 @@
 // Меню: слева на компьютере, снизу на телефоне. Новый раздел — строка в нужной группе GROUPS.
 import { html, $, icon, themeButton } from './ui.js';
 const GROUPS = [
-  ['Работа', [['today', 'Сегодня', 'today'], ['calendar', 'Календарь', 'cal'], ['shoots', 'Съёмки', 'camera'], ['board', 'Задачи', 'board']]],
+  ['Работа', [['today', 'Сегодня', 'today'], ['calendar', 'Календарь', 'cal'], ['shoots', 'Съёмки', 'camera'], ['board', 'Задачи', 'board'], ['content', 'Контент', 'insta']]],
   ['Клиенты', [['clients', 'Клиенты', 'people'], ['scripts', 'Скрипты', 'chat'], ['promos', 'Акции', 'star'], ['certs', 'Сертификаты', 'gift'], ['reviews', 'Отзывы', 'quote']]],
   ['Деньги', [['finance', 'Финансы', 'money'], ['price', 'Прайс-лист', 'tag'], ['calc', 'Калькулятор скидок', 'percent']]],
 ];

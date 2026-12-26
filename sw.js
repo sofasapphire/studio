@@ -1,11 +1,11 @@
 // Работа без интернета: сначала свежая версия из сети, если её нет за 3 секунды, берём сохранённую.
-const NAME = 'studio-shell-3';
+const NAME = 'studio-shell-4';
 const list = (dir, names, ext = 'js') => names.split(' ').map((n) => `${dir}/${n}.${ext}`);
 const FILES = ['./', 'manifest.webmanifest', 'js/app.js', ...list('icons', 'icon-180 icon-192 icon-512', 'png'), ...list('css', 'base blocks nav sections screens', 'css'),
   ...list('fonts', 'cormorant-cyrillic cormorant-latin jost-cyrillic jost-latin', 'woff2'),
   ...list('js/core', 'crypto github nav people router store ui'),
   ...list('js/rules', 'agenda board certs dates digest dups finance index loyalty merge money orgs promos records reminders scripts settings stages tasks'),
-  ...'board calc calendar certs clients dups finance lock orgs price promos scripts settings shoots today'.split(' ').flatMap((s) => list(`js/sections/${s}`, 'index view')), 'js/sections/today/camera.js'];
+  ...'board calc calendar certs clients dups finance lock orgs price promos reviews scripts settings shoots today'.split(' ').flatMap((s) => list(`js/sections/${s}`, 'index view')), 'js/sections/today/camera.js'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('studio-shell') && x !== NAME).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

@@ -17,13 +17,17 @@ async function addPayment(s, p) {
   await store.save('shoots', { id: s.id, payments: [...(s.payments || []), { id: store.uid(), date: todayISO(), ...p }] });
   if (['lead', 'booked'].includes(s.stage)) await setStage(s.id, 'prepaid');
 }
+// Сертификат закрывает съёмку, а тот, кто пришёл, записывается получателем.
+async function useCert(id, certId) {
+  const c = byId(store.data.certs, certId), s = shoot(id); if (!c || c.usedOn) throw new Error('Сертификат уже использован');
+  await addPayment(s, { amount: Number(c.amount) || 0, certId }); await store.save('certs', { id: certId, usedOn: todayISO(), shootId: id, recipientId: s.clientId, ...(!c.typeId && { typeId: s.typeId }) }); toast('Сертификат использован');
+}
 // Подсказки в форме: занятая дата и скидка постоянного клиента.
 function hints(f) {
   const d = store.data, day = f.date.value, others = alive(d.shoots).filter((s) => !s.cancelled && s.date === day && day && s.id !== f.dataset.id);
   $('#date-hint').textContent = others.length ? `В этот день уже есть: ${others.map((s) => [(byId(d.clients, s.clientId) || {}).name, s.time].filter(Boolean).join(' в ')).join(', ')}` : '';
   const hit = findClient(d, f.client.value), c = hit.client, l = c && loyaltyOf(d, c.id, f.dataset.id);
-  if (hit.person && !f.who.value) f.who.value = hit.person;
-  $('#client-hint').textContent = l && (l.count || l.percent) ? `Уже ${l.count} ${plural(l.count, 'съёмка', 'съёмки', 'съёмок')}, скидка ${l.percent}%` : hit.inside && hit.inside.length ? `Такое имя есть в карточке «${hit.inside[0].name}». Если это тот же человек, выбери его из списка` : '';
+  $('#client-hint').textContent = l && (l.count || l.percent) ? `Уже ${[l.shoots && `${l.shoots} ${plural(l.shoots, 'съёмка', 'съёмки', 'съёмок')}`, l.certs && `куплено сертификатов: ${l.certs}`].filter(Boolean).join(', ') || 'есть своя скидка'}, скидка ${l.percent}%` : hit.inside && hit.inside.length ? `Такое имя есть в карточке «${hit.inside[0].name}». Если это тот же человек, выбери его из списка` : '';
   return l;
 }
 export default {
@@ -35,7 +39,8 @@ export default {
     if (box) { listFilter[e.target.name] = e.target.value; listFilter.all = false; $('#shoots-list').innerHTML = shootsList(store.data, box.dataset.shoots); return; }
     if (!f || f.dataset.form !== 'shoot') return;
     const l = hints(f), n = e.target.name;
-    if (n === 'client' && !f.dataset.id) f.discount.value = l && l.percent ? l.percent : '';
+    if (n === 'client') f.who.value = findClient(store.data, f.client.value).person || '';
+    if (n === 'client' && !f.dataset.id && !(f.cert && f.cert.value)) f.discount.value = l && l.percent ? l.percent : '';
     if (n === 'packageId') { const p = byId(store.data.packages, f.packageId.value); if (p) { f.price.value = p.price; f.hours.value = p.hours; if (p.typeId) f.typeId.value = p.typeId; } }
   },
   actions: {
@@ -45,7 +50,7 @@ export default {
     async unpay(b) {
       const s = shoot(b.dataset.id), p = s.payments.find((x) => x.id === b.dataset.pay); if (!confirm('Убрать эту оплату?')) return;
       await store.save('shoots', { id: s.id, payments: s.payments.filter((x) => x !== p) });
-      if (p.certId && byId(store.data.certs, p.certId)) await store.save('certs', { id: p.certId, usedOn: '', shootId: '' });
+      if (p.certId && byId(store.data.certs, p.certId)) await store.save('certs', { id: p.certId, usedOn: '', shootId: '', recipientId: '', thankedOn: '' });
       render();
     },
     async uncomment(b) { const s = shoot(b.dataset.id); if (confirm('Удалить комментарий?')) { await store.save('shoots', { id: s.id, comments: s.comments.filter((p) => p.id !== b.dataset.com) }); render(); } },
@@ -57,12 +62,11 @@ export default {
       const shares = [[v.who1, v.per1], [v.who2, v.per2]].filter(([, p]) => Number(p)).map(([who, percent]) => ({ who, percent: Number(percent) }));
       const r = { clientId, date: v.date, time: v.time, typeId: v.typeId, packageId: v.packageId, place: v.place, who: v.who.trim(), price: num(v.price), hours: num(v.hours), discount: num(v.discount), deadline: v.deadline, gallery: v.gallery.trim(), galleryUntil: v.galleryUntil, shares };
       if (old) { r.id = old.id; if (old.date !== v.date) r.prepSentOn = ''; if ((old.galleryUntil || '') !== v.galleryUntil) r.endRemindedOn = ''; } else Object.assign(r, { stage: 'lead', payments: [], comments: [] });
-      const s = await store.save('shoots', r); go(`#/shoot/${s.id}`);
+      const s = await store.save('shoots', r); if (!old && v.cert) await useCert(s.id, v.cert); go(`#/shoot/${s.id}`);
     },
     async pay(v, f) { await addPayment(shoot(f.dataset.id), { amount: Number(v.amount) }); render(); },
     async 'pay-cert'(v, f) {
-      const c = byId(store.data.certs, v.cert), s = shoot(f.dataset.id);
-      await addPayment(s, { amount: Number(c.amount) || 0, certId: c.id }); await store.save('certs', { id: c.id, usedOn: todayISO(), shootId: s.id }); render(); toast('Сертификат использован');
+      if (v.cert) await useCert(f.dataset.id, v.cert); render();
     },
     async comment(v, f) { const s = shoot(f.dataset.id); await store.save('shoots', { id: s.id, comments: [...(s.comments || []), { id: store.uid(), date: todayISO(), text: v.text.trim() }] }); render(); },
   },

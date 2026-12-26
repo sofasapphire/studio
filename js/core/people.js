@@ -4,7 +4,7 @@ import { alive, byId, norm } from '../rules/index.js';
 import * as store from './store.js';
 export const clientName = (d, id) => (byId(d.clients, id) || {}).name || '';
 const label = (p, c) => `${p.name} (${c.name})`;
-export const clientField = (d, title, name, id, o = {}) => html`${field(title, name, clientName(d, id), { ph: 'Имя', list: 'people', ...o })}<datalist id="people">${alive(d.clients).flatMap((c) => [c.name, ...(c.people || []).map((p) => label(p, c))]).map((x) => html`<option value="${x}">`)}</datalist>`;
+export const clientField = (d, title, name, id, o = {}) => html`${field(title, name, clientName(d, id) || o.text, { ph: 'Имя', list: 'people', ...o })}<datalist id="people">${alive(d.clients).flatMap((c) => [c.name, ...(c.people || []).map((p) => label(p, c))]).map((x) => html`<option value="${x}">`)}</datalist>`;
 // { client, person } — точное совпадение; inside — человек с таким именем есть внутри чужой карточки.
 export function findClient(d, text) {
   const n = norm(text), list = alive(d.clients); if (!n) return {};

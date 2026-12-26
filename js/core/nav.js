@@ -2,7 +2,7 @@
 import { html, $, icon } from './ui.js';
 const GROUPS = [
   ['Работа', [['today', 'Сегодня', 'today'], ['calendar', 'Календарь', 'cal'], ['shoots', 'Съёмки', 'camera'], ['board', 'Задачи', 'board']]],
-  ['Клиенты', [['clients', 'Клиенты', 'people'], ['scripts', 'Скрипты', 'chat'], ['promos', 'Акции', 'star'], ['certs', 'Сертификаты', 'gift']]],
+  ['Клиенты', [['clients', 'Клиенты', 'people'], ['scripts', 'Скрипты', 'chat'], ['promos', 'Акции', 'star'], ['certs', 'Сертификаты', 'gift'], ['reviews', 'Отзывы', 'quote']]],
   ['Деньги', [['finance', 'Финансы', 'money'], ['price', 'Прайс-лист', 'tag'], ['calc', 'Калькулятор скидок', 'percent']]],
 ];
 const MENU = GROUPS.flatMap((g) => g[1]);

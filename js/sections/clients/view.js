@@ -1,15 +1,15 @@
 import { html, head, field, select, empty, contacts } from '../../core/ui.js';
-import { clientKind, CLIENT_KINDS, norm, promosOf, fillPromo, certState, CERT_STATES, alive, typesOf, todayISO, daysBetween, byId, loyaltyOf, moneyOf, settingsOf, fmtDate, plural, scriptsFor, fillScript } from '../../rules/index.js';
+import { ownPaid, recipientOf, clientKind, CLIENT_KINDS, norm, promosOf, fillPromo, certState, CERT_STATES, alive, typesOf, todayISO, daysBetween, byId, loyaltyOf, moneyOf, settingsOf, fmtDate, plural, scriptsFor, fillScript } from '../../rules/index.js';
 import { shootCard, scriptBlock } from '../shoots/view.js';
 import { clientTabs, orgBlock } from '../orgs/view.js';
 import { topRight } from '../today/view.js';
 const word = (n) => `${n} ${plural(n, 'съёмка', 'съёмки', 'съёмок')}`;
 // Фильтр живёт до закрытия приложения: после карточки клиента список остаётся таким же.
-const START = { k: '', q: '', type: '', last: '', source: '', next: '', from: '', to: '', sort: 'name' };
+const START = { k: '', q: '', type: '', last: '', source: '', next: '', from: '', to: '', sort: 'new' };
 export const filter = { ...START };
 export const resetFilter = () => Object.assign(filter, START);
 const LAST = [['', 'любая'], ['m1', 'за последний месяц'], ['m3', 'за последние 3 месяца'], ['m6', 'за последние полгода'], ['o6', 'больше полугода назад'], ['o12', 'больше года назад'], ['none', 'ещё не было']];
-const SORT = [['name', 'по имени'], ['new', 'сначала недавние'], ['old', 'сначала давние'], ['sum', 'по сумме'], ['count', 'по числу съёмок']];
+const SORT = [['new', 'сначала новые'], ['name', 'по имени'], ['old', 'сначала давние'], ['sum', 'по сумме'], ['count', 'по числу съёмок']];
 const DAYS = { 1: 30, 3: 91, 6: 182, 12: 365 }, NO_SOURCE = '#none';
 const short = (iso) => iso.split('-').reverse().join('.');
 function rowsOf(d, today) {
@@ -17,11 +17,13 @@ function rowsOf(d, today) {
   for (const s of alive(d.shoots)) {
     if (s.cancelled) continue;
     const x = info.get(s.clientId) || { last: '', next: '', types: new Set(), count: 0, sum: 0 }; info.set(s.clientId, x);
-    x.types.add(s.typeId); x.sum += moneyOf(s).paid;
+    x.types.add(s.typeId); x.sum += ownPaid(s);
     if (s.stage !== 'lead' && s.date && s.date <= today) { x.count += 1; if (s.date > x.last) x.last = s.date; }
     if (s.date && s.date > today && (!x.next || s.date < x.next)) x.next = s.date;
   }
-  return alive(d.clients).map((c) => ({ c, last: '', next: '', types: new Set(), count: 0, sum: 0, ...info.get(c.id) }));
+  // Купленные сертификаты — тоже деньги клиента и повод подняться в списке.
+  const gifts = new Map(); for (const x of alive(d.certs)) { const g = gifts.get(x.buyerId) || { sum: 0, on: '' }; g.sum += Number(x.amount) || 0; if ((x.soldOn || '') > g.on) g.on = x.soldOn; gifts.set(x.buyerId, g); }
+  return alive(d.clients).map((c) => { const r = { c, last: '', next: '', types: new Set(), count: 0, sum: 0, ...info.get(c.id) }, g = gifts.get(c.id); if (g) r.sum += g.sum; r.recent = [r.next, r.last, g ? g.on : ''].sort().pop() || c.createdOn || ''; return r; });
 }
 export function clientsList(d) {
   const today = todayISO(), q = filter.q.trim().toLowerCase(), all = rowsOf(d, today);
@@ -36,7 +38,7 @@ export function clientsList(d) {
     && (!filter.source || (filter.source === NO_SOURCE ? !c.source : norm(c.source) === filter.source)) && (!filter.next || (filter.next === 'yes') === !!next));
   const byName = (a, b) => a.c.name.localeCompare(b.c.name, 'ru');
   // Клиенты без съёмок при сортировке по дате всегда в конце.
-  const by = { name: () => 0, sum: (a, b) => b.sum - a.sum, count: (a, b) => b.count - a.count, new: (a, b) => (!a.last - !b.last) || (a.last < b.last ? 1 : a.last > b.last ? -1 : 0), old: (a, b) => (!a.last - !b.last) || (a.last < b.last ? -1 : a.last > b.last ? 1 : 0) }[filter.sort];
+  const by = { name: () => 0, sum: (a, b) => b.sum - a.sum, count: (a, b) => b.count - a.count, new: (a, b) => (a.recent < b.recent ? 1 : a.recent > b.recent ? -1 : 0), old: (a, b) => (!a.last - !b.last) || (a.last < b.last ? -1 : a.last > b.last ? 1 : 0) }[filter.sort];
   list.sort((a, b) => by(a, b) || byName(a, b));
   const on = Object.keys(START).some((k) => !['sort', 'k'].includes(k) && filter[k]), cur = settingsOf(d).currency;
   return html`<p class="row"><b>Найдено: ${list.length}</b>${on ? html`<button class="link" data-act="clients-reset">Сбросить фильтр</button>` : ''}</p>
@@ -55,17 +57,18 @@ export function clientsView(d, _, q) {
 export function clientView(d, id) {
   const c = byId(d.clients, id); if (!c) return html`${head('Клиент', '', '#/clients')}${empty('Клиент не найден.')}`;
   const l = loyaltyOf(d, id), st = settingsOf(d), shoots = alive(d.shoots).filter((s) => s.clientId === id).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1));
-  const paid = shoots.reduce((a, s) => a + moneyOf(s).paid, 0), next = [...st.loyalty].sort((a, b) => a.from - b.from).find((x) => x.from > l.count);
-  const org = clientKind(c) === 'org', certs = alive(d.certs).filter((x) => x.buyerId === id), tasks = alive(d.tasks).filter((x) => x.clientId === id && !x.done);
+  const paid = shoots.reduce((a, s) => a + ownPaid(s), 0) + alive(d.certs).filter((x) => x.buyerId === id).reduce((a, x) => a + (Number(x.amount) || 0), 0), next = [...st.loyalty].sort((a, b) => a.from - b.from).find((x) => x.from > l.count);
+  const org = clientKind(c) === 'org', certs = alive(d.certs).filter((x) => x.buyerId === id), gifts = alive(d.certs).filter((x) => x.buyerId !== id && recipientOf(d, x) === id), who = (cid) => (byId(d.clients, cid) || {}).name, tasks = alive(d.tasks).filter((x) => x.clientId === id && !x.done);
   return html`${head(c.name, html`<a class="link" href="#/client/${id}/edit">Изменить</a>`, org ? '#/orgs' : '#/clients')}
   <section class="panel"><div class="chips">${contacts(c).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div>
     <p class="sub">${[c.phone, c.source && 'Источник: ' + c.source, c.birthday && 'День рождения: ' + fmtDate(c.birthday)].filter(Boolean).join(' · ')}</p>${c.note ? html`<p class="msg">${c.note}</p>` : ''}</section>
   ${(c.people || []).length ? html`<section class="panel"><h2>${org ? 'Контактные лица' : 'Люди в карточке'}</h2>${c.people.map((p) => html`<div class="note"><b>${p.name}</b><p class="sub">${[p.phone, p.birthday && 'День рождения: ' + fmtDate(p.birthday)].filter(Boolean).join(' · ')}</p><div class="chips">${contacts({ phone: p.phone, telegram: p.nick }).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}${org ? '' : html`<button class="chip" data-act="person-split" data-id="${id}" data-person="${p.id}">Завести отдельную карточку</button>`}</div></div>`)}</section>` : ''}
-  ${org ? orgBlock(d, c) : html`<section class="panel"><div class="row"><h2>Лояльность</h2><b class="big">${l.percent}%</b></div><p class="sub">${word(l.count)}, оплачено ${paid} ${st.currency}. ${l.manual ? 'Скидка задана вручную.' : next ? `Скидка ${next.percent}% откроется после: ${word(next.from)}.` : 'Самый высокий уровень.'}</p><a class="link" href="#/calc?client=${id}">Посчитать скидку</a></section>
+  ${org ? orgBlock(d, c) : html`<section class="panel"><div class="row"><h2>Лояльность</h2><b class="big">${l.percent}%</b></div><p class="sub">${word(l.shoots)}${l.certs ? `, куплено сертификатов: ${l.certs}` : ''}, оплачено ${paid} ${st.currency}. ${l.manual ? 'Скидка задана вручную.' : next ? `Скидка ${next.percent}% откроется через ${next.from - l.count}: считаются съёмки и купленные сертификаты.` : 'Самый высокий уровень.'}</p><a class="link" href="#/calc?client=${id}">Посчитать скидку</a></section>
   <a class="btn" href="#/shoot/new?client=${id}">Новая съёмка</a>
   <h2>История</h2>${shoots.length ? html`<div class="list">${shoots.map((s) => shootCard(d, s))}</div>` : empty('Съёмок ещё не было.')}`}
-  ${certs.length || tasks.length ? html`<section class="panel">${certs.length ? html`<h2>Сертификаты</h2>${certs.map((x) => html`<p class="row"><a class="link" href="#/cert/${x.id}">${x.amount || 0} ${st.currency}${x.recipient ? ', для ' + x.recipient : ''}</a><span class="sub">${CERT_STATES[certState(x, todayISO())]}</span></p>`)}` : ''}${tasks.length ? html`<h2>Обещания и дела</h2>${tasks.map((x) => html`<p><a class="link" href="#/task/${x.id}">${x.title}</a></p>`)}` : ''}</section>` : ''}
-  <p><a class="btn small ghost" href="#/task/new?client=${id}&promise=1">Добавить обещание</a></p>
+  ${certs.length || gifts.length ? html`<section class="panel"><h2>Сертификаты</h2>${certs.map((x) => { const to = recipientOf(d, x) === id ? 'себе' : who(recipientOf(d, x)) || x.recipient; return html`<p class="row"><a class="link" href="#/cert/${x.id}">Покупка, ${x.amount || 0} ${st.currency}${to === 'себе' ? ', себе' : to ? `, для: ${to}` : ''}</a><span class="sub">${CERT_STATES[certState(x, todayISO())]}</span></p>`; })}${gifts.map((x) => html`<p class="row"><a class="link" href="#/cert/${x.id}">Подарок${who(x.buyerId) ? ` от: ${who(x.buyerId)}` : ''}, ${x.amount || 0} ${st.currency}</a><span class="sub">${CERT_STATES[certState(x, todayISO())]}</span></p>`)}</section>` : ''}
+  ${tasks.length ? html`<section class="panel"><h2>Обещания и дела</h2>${tasks.map((x) => html`<p><a class="link" href="#/task/${x.id}">${x.title}</a></p>`)}</section>` : ''}
+  <div class="chips"><a class="chip" href="#/cert/new?buyer=${id}">Продать сертификат</a><a class="chip" href="#/task/new?client=${id}&promise=1">Добавить обещание</a></div>
   <h2>Написать</h2>${promosOf(d).filter((p) => p.on && !c.noPromo && !org).map((p) => html`<details class="card"><summary>${p.name}${p.percent ? `, ${p.percent}%` : ''}</summary>${scriptBlock('', fillPromo(p, c))}</details>`)}${scriptsFor(d, 'loyalty').map((x) => scriptBlock(x.title, fillScript(x.text, d, { clientId: id })))}
   <p class="foot"><button class="link danger" data-act="del" data-col="clients" data-id="${id}" data-to="#/clients">Удалить клиента</button></p>`;
 }

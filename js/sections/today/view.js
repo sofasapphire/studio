@@ -32,7 +32,8 @@ function remind(d, r) {
   const to = r.taskId ? `#/task/${r.taskId}` : r.certId ? `#/cert/${r.certId}` : r.kind === 'promo' && r.promoId ? '#/promos' : r.shootId ? `#/shoot/${r.shootId}` : r.clientId ? `#/client/${r.clientId}` : '';
   return html`<div class="card remind l${r.level}">${to ? html`<a href="${to}"><b>${r.name}</b></a>` : html`<b>${r.name}</b>`}<p>${r.title}</p>
     ${sc ? html`<details><summary>Текст сообщения</summary><p class="msg">${fillScript(sc.text, d, s)}</p><button class="btn small ghost" data-act="copy">Скопировать</button></details>` : ''}
-    <div class="chips">${r.done ? html`<button class="chip" data-act="mark" data-id="${r.shootId}" data-field="${r.done}">Сообщение отправлено</button>` : ''}
+    ${r.text ? html`<details><summary>Текст сообщения</summary><p class="msg">${r.text}</p><button class="btn small ghost" data-act="copy">Скопировать</button></details>` : ''}
+    <div class="chips">${r.certField ? html`<button class="chip" data-act="cert-mark" data-id="${r.certId}" data-field="${r.certField}">Сообщение отправлено</button>` : ''}${r.done ? html`<button class="chip" data-act="mark" data-id="${r.shootId}" data-field="${r.done}">Сообщение отправлено</button>` : ''}
     ${r.stage ? html`<button class="chip" data-act="stage" data-id="${r.shootId}" data-stage="${r.stage}">${STAGES.find((x) => x.id === r.stage).name}</button>` : ''}
     ${r.kind === 'org' ? html`<button class="chip" data-act="org-wrote" data-id="${r.clientId}">Сообщение отправлено</button>` : ''}</div></div>`;
 }

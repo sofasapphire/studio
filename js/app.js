@@ -8,6 +8,7 @@ import today from './sections/today/index.js';
 import calendar from './sections/calendar/index.js';
 import shoots from './sections/shoots/index.js';
 import orgs from './sections/orgs/index.js';
+import reviews from './sections/reviews/index.js';
 import board from './sections/board/index.js';
 import clients from './sections/clients/index.js';
 import finance from './sections/finance/index.js';
@@ -18,7 +19,7 @@ import promos from './sections/promos/index.js';
 import calc from './sections/calc/index.js';
 import settings from './sections/settings/index.js';
 import dups, { tidyTypes } from './sections/dups/index.js';
-const SECTIONS = [lock, today, calendar, shoots, board, clients, orgs, finance, price, scripts, certs, promos, calc, settings, dups, { routes: { more: moreView } }];
+const SECTIONS = [lock, today, calendar, shoots, board, clients, orgs, reviews, finance, price, scripts, certs, promos, calc, settings, dups, { routes: { more: moreView } }];
 SECTIONS.forEach(register);
 
 store.setListener((what) => {

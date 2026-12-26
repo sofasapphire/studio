@@ -59,10 +59,11 @@ export function shootView(d, id) {
     <dl><div><dt>Сумма${Number(s.discount) ? ` со скидкой ${Math.round(s.discount * 10) / 10}%` : ''}</dt><dd>${m.total} ${cur}</dd></div><div><dt>Оплачено</dt><dd>${m.paid} ${cur}</dd></div><div><dt>Осталось</dt><dd>${m.left} ${cur}</dd></div>
     ${(s.shares || []).map((x) => html`<div><dt>${x.who || 'Доля'}, ${x.percent}%</dt><dd>${Math.round(m.total * x.percent) / 100} ${cur}</dd></div>`)}
     ${m.shares ? html`<div><dt>Остаётся мне</dt><dd>${m.net} ${cur}</dd></div>` : ''}</dl>
-    ${(s.payments || []).map((x) => html`<p class="row sub"><span>${fmtDate(x.date)}: ${x.amount} ${cur}${x.certId ? ', сертификат' : ''}</span><button class="link" data-act="unpay" data-id="${id}" data-pay="${x.id}">Убрать</button></p>`)}
+    ${(s.payments || []).map((x) => html`<p class="row sub"><span>${fmtDate(x.date)}: ${x.amount} ${cur}${x.certId ? html`, <a class="link" href="#/cert/${x.certId}">сертификат</a>${giver(d, x.certId, s.clientId)}` : ''}</span><button class="link" data-act="unpay" data-id="${id}" data-pay="${x.id}">Убрать</button></p>`)}
     <form data-form="pay" data-id="${id}" class="inline"><input name="amount" type="number" inputmode="decimal" step="any" min="0.01" required aria-label="Сумма оплаты" placeholder="${!m.paid && m.total ? 'Предоплата ' + Math.round(m.total * st.prepayPercent / 100) : 'Сумма'}"><button class="btn small">Внести</button></form>
     ${certs.length ? html`<form data-form="pay-cert" data-id="${id}" class="inline">${select('Оплатить сертификатом', 'cert', '', certs.map((x) => [x.id, `${(byId(d.clients, x.buyerId) || {}).name || 'Сертификат'}${x.recipient ? ' для ' + x.recipient : ''}, ${x.amount || 0} ${cur}`]))}<button class="btn small ghost">Внести</button></form>` : ''}
   </section>
+  ${atLeast(s, 'shot') ? html`<p><a class="btn small ghost" href="#/review/new?shoot=${id}">Добавить отзыв</a></p>` : ''}
   <section class="panel"><h2>Написать клиенту</h2>${scriptPicker(d, s)}</section>
   <section class="panel"><div class="row"><h2>Обещания и дела</h2><a class="link" href="#/task/new?shoot=${id}&promise=1">Добавить</a></div>
     ${alive(d.tasks).filter((x) => x.shootId === id).map((x) => html`<p class="row"><a class="${x.done ? 'off' : ''}" href="#/task/${x.id}"><b>${x.title}</b></a><button class="link" data-act="task-done" data-id="${x.id}">${x.done ? 'Вернуть' : 'Готово'}</button></p>`)}</section>
@@ -72,6 +73,7 @@ export function shootView(d, id) {
   </section>
   <p class="foot"><button class="link" data-act="cancel" data-id="${id}">${s.cancelled ? 'Вернуть съёмку' : 'Съёмка отменилась'}</button><button class="link danger" data-act="del" data-col="shoots" data-id="${id}" data-to="#/calendar">Удалить</button></p>`;
 }
+const giver = (d, certId, clientId) => { const c = byId(d.certs, certId), b = c && c.buyerId !== clientId && byId(d.clients, c.buyerId); return b ? `, подарок от: ${b.name}` : ''; };
 function scriptPicker(d, s) {
   const stage = { lead: 'first', booked: 'booking', prepaid: 'prep', shot: 'thanks', culled: 'thanks', edited: 'delivery', delivered: 'download', done: 'review' }[s.stage] || 'first';
   return html`<div class="scripts">${SCRIPT_STAGES.map(([k, name]) => {
@@ -86,11 +88,14 @@ export function shootForm(d, id, q) {
   const isNew = !s.id, st = settingsOf(d), c = byId(d.clients, s.clientId), p = byId(d.packages, s.packageId);
   if (isNew && p) Object.assign(s, { typeId: p.typeId, price: p.price, hours: p.hours });
   if (isNew && c) s.discount = loyaltyOf(d, c.id).percent || '';
+  // Запись по сертификату: вид, пакет, цена и клиент берутся из него, скидка не нужна.
+  const cert = isNew && byId(d.certs, q.get('cert')), pack = cert && byId(d.packages, cert.packageId);
+  if (cert) Object.assign(s, { clientId: cert.recipientId || '', typeId: cert.typeId || (pack && pack.typeId) || '', packageId: cert.packageId || '', price: cert.amount, hours: pack ? pack.hours : '', discount: '' });
   if (isNew && q.get('price')) Object.assign(s, { price: q.get('price'), discount: q.get('discount') === '0' ? '' : q.get('discount') });
   const share = (s.shares || [])[0] || {}, share2 = (s.shares || [])[1] || {};
   return html`${head(isNew ? 'Новая съёмка' : 'Изменить съёмку', '', isNew ? '#/calendar' : `#/shoot/${id}`)}
-  <form data-form="shoot" data-id="${s.id || ''}" class="panel">
-    ${clientField(d, 'Клиент', 'client', s.clientId, { required: true })}<p class="hint" id="client-hint"></p>${field('Кто снимается', 'who', s.who, { ph: 'Если не все из карточки' })}
+  <form data-form="shoot" data-id="${s.id || ''}" class="panel">${cert ? html`<input type="hidden" name="cert" value="${cert.id}"><p class="sub">По сертификату на ${cert.amount || 0} ${st.currency}${cert.buyerId ? `, подарок от: ${(byId(d.clients, cert.buyerId) || {}).name || ''}` : ''}. Укажи, кто пришёл.</p>` : ''}
+    ${clientField(d, cert ? 'Кто пришёл' : 'Клиент', 'client', s.clientId, { required: true, text: cert ? cert.recipient : '' })}<p class="hint" id="client-hint"></p><input type="hidden" name="who" value="${s.who || ''}">
     <div class="two">${field('Дата', 'date', s.date, { type: 'date' })}${field('Время', 'time', s.time, { type: 'time' })}</div><p class="hint warn" id="date-hint" role="status"></p>
     ${select('Вид съёмки', 'typeId', s.typeId, [['', 'Выбрать'], ...typesOf(d).map((t) => [t.id, t.name])])}
     ${select('Пакет', 'packageId', s.packageId, [['', 'Без пакета'], ...alive(d.packages).map((x) => [x.id, `${x.name}${x.price ? `, ${x.price} ${st.currency}` : ''}`])])}

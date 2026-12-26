@@ -92,7 +92,7 @@ const forms = {
   },
   async connect(v) { await store.connect(v.password, { repo: v.repo.trim(), token: v.token.trim() }); render(); toast('Подключено'); },
   async code(v) { const c = await store.connectCode(v.password); await copy(c); },
-  async import(v) { let j; try { j = JSON.parse(await v.file.text()); } catch { throw new Error('Не получилось прочитать файл'); } await store.importFile(j, v.password); render(); toast('Загружено'); },
+  async import(v) { let j; try { j = JSON.parse(await v.file.text()); } catch { throw new Error('Не получилось прочитать файл'); } await store.importFile(j, v.password); const n = alive(store.data.shoots).length; if (n) go('#/stats'); else render(); toast(`Загружено. Съёмок в базе: ${n}`); },
   async shoot(v, f) {
     const old = byId(store.data.shoots, f.dataset.id), prev = old && byId(store.data.clients, old.clientId);
     const c = prev && prev.name === v.client.trim() ? prev : await findClient(v.client);

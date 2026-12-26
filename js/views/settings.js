@@ -1,5 +1,5 @@
 import { html, head, field } from '../ui.js';
-import { settingsOf, typesOf } from '../logic.js';
+import { settingsOf, typesOf, alive } from '../logic.js';
 import { hasRecovery, isConnected, repoName, sync } from '../store.js';
 const n = (l, k, st) => field(l, k, st[k], { type: 'number', mode: 'numeric', min: 0 });
 const pw = html`<label class="field"><span>Пароль системы</span><input type="password" name="password" required autocomplete="current-password"></label>`;
@@ -15,7 +15,7 @@ export function settingsView(d) {
   ${isConnected() ? html`<section class="panel"><h2>Синхронизация</h2><p class="sub">Закрытый репозиторий ${repoName()}. ${sync.error || 'Работает.'}</p><button class="btn small ghost" data-act="sync">Обновить сейчас</button><details><summary>Заменить ключ GitHub</summary>${connectForm(repoName(), 'Новый ключ', 'Нужно, когда у старого ключа закончился срок. Данные сохранятся.')}</details></section>
   <form data-form="code" class="panel"><h2>Второе устройство</h2><p class="hint">Код зашифрован твоим паролем. Открой систему на втором устройстве, выбери «Второе устройство» и вставь его.</p>${pw}<button class="btn small">Скопировать код</button><p class="err" role="alert"></p></form>`
   : connectForm('sofasapphire/studio-data', 'Подключить GitHub', 'Без этого данные лежат только на этом устройстве.')}
-  <section class="panel"><h2>Копия</h2><button class="btn small ghost" data-act="export">Скачать зашифрованную копию</button>
+  <section class="panel"><h2>Копия</h2><p class="sub">Сейчас на этом устройстве: клиентов ${alive(d.clients).length}, съёмок ${alive(d.shoots).length}.</p><button class="btn small ghost" data-act="export">Скачать зашифрованную копию</button>
     <form data-form="import"><label class="field"><span>Загрузить из файла</span><input type="file" name="file" accept=".json,application/json" required></label><label class="field"><span>Пароль копии, если она зашифрована</span><input type="password" name="password" autocomplete="off"></label><button class="btn small ghost">Загрузить</button><p class="err" role="alert"></p></form></section>
   <p class="foot"><button class="link" data-act="lock">Заблокировать</button><button class="link danger" data-act="wipe">Стереть с этого устройства</button></p>`;
 }

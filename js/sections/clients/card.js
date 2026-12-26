@@ -17,15 +17,16 @@ const area = (label, key, value, ph, rows) => html`<label class="crow"><span>${l
 const saved = html`<span class="sub" data-saved role="status"></span>`;
 function contactPanel(d, c, about) {
   const alone = clientKind(c) === 'person';
-  return html`<form data-form="client-quick" data-id="${c.id}" class="panel quick"><div class="row"><h2>Контакты</h2>${saved}</div>
+  return html`<form data-form="client-quick" data-id="${c.id}" class="panel quick"><div class="row"><h2>${clientKind(c) === 'org' ? 'Контакты организации' : 'Контакты'}</h2>${saved}</div>
     ${row('Телефон', 'phone', c.phone, '+375', 'tel')}${row('Instagram', 'instagram', c.instagram, '@ник или ссылка')}${row('Telegram', 'telegram', c.telegram, '@ник или ссылка')}${alone ? row('День рождения', 'birthday', c.birthday, '', 'date') : ''}<label class="crow"><span>Откуда</span>${sourceSelect(d, c.source)}</label>
     ${area('Описание', 'about', c.about, about || 'Чем запомнился клиент', 2)}${area('Заметки', 'note', c.note, 'Пожелания, детали, что учесть', 3)}</form>`;
 }
 function peoplePanels(c, org) {
-  const people = c.people || [];
-  return html`${people.map((p) => html`<form data-form="client-quick" data-id="${c.id}" data-person="${p.id}" class="panel quick"><div class="row"><h2>${org ? 'Контактное лицо' : 'Человек в карточке'}</h2>${saved}</div>
+  // У организации поля ответственного видны сразу; человек появится в данных, как только вписано имя.
+  const own = c.people || [], people = org && !own.length ? [{ id: `${c.id}-main` }] : own;
+  return html`${people.map((p, i) => html`<form data-form="client-quick" data-id="${c.id}" data-person="${p.id}" class="panel quick"><div class="row"><h2>${org ? (i ? 'Ещё контактное лицо' : 'Ответственный человек') : 'Человек в карточке'}</h2>${saved}</div>
     ${row('Имя', 'name', p.name, 'Имя')}${row('Телефон', 'phone', p.phone, '+375', 'tel')}${row('Telegram', 'nick', p.nick, '@ник или ссылка')}${row('День рождения', 'birthday', p.birthday, '', 'date')}${org ? '' : html`<button type="button" class="link" data-act="person-split" data-id="${c.id}" data-person="${p.id}">Завести отдельную карточку</button>`}</form>`)}
-  ${people.length < MAX_PEOPLE ? html`<button class="btn small ghost" data-act="person-add" data-id="${c.id}">${org ? 'Добавить контактное лицо' : 'Добавить человека: пара, семья'}</button>` : ''}`;
+  ${people.length < MAX_PEOPLE && (own.length || !org) ? html`<button class="btn small ghost" data-act="person-add" data-id="${c.id}">${org ? 'Добавить ещё человека' : 'Добавить человека: пара, семья'}</button>` : ''}`;
 }
 const history = (d, shoots, cur) => (shoots.length ? shoots.map((s) => { const m = moneyOf(s), blank = s.price === '' || s.price == null;
   return html`<a class="line" href="#/shoot/${s.id}" style="--c:${typeColor(d, s.typeId)}"><time>${s.date ? fmtDate(s.date, { day: 'numeric', month: 'short' }) : 'Без даты'}<small>${s.date ? s.date.slice(0, 4) : ''}</small></time><span><b class="kindline"><i></i>${(byId(d.types, s.typeId) || { name: 'Вид не указан' }).name}</b><small>${[shootNote(s), s.place, s.cancelled ? 'Отменена' : atLeast(s, 'done') ? '' : stageOf(s).name, !blank && !s.cancelled && m.left ? `осталось оплатить ${cash(m.left)} ${cur}` : ''].filter(Boolean).join(' · ')}</small></span><em>${blank ? 'без суммы' : `${cash(m.total)} ${cur}`}</em></a>`; }) : empty('Съёмок ещё не было.'));
@@ -39,7 +40,7 @@ export function clientCard(d, id) {
   return html`${head(c.name, html`<a class="link" href="#/client/${id}/edit">Изменить</a><a class="btn small wide-only" href="#/shoot/new?client=${id}">Новая съёмка</a>`, org ? '#/orgs' : '#/clients')}
   <p class="date">${c.about || auto || 'Съёмок ещё не было'}</p>
   <div class="stats summary"><div><b>${past.length}</b><span>${plural(past.length, 'съёмка', 'съёмки', 'съёмок')}</span></div><div><b>${cash(paid)}</b><span>оплачено, ${cur}</span></div><div><b>${l.percent}%</b><span>скидка</span></div><div><b>${short((past[0] || {}).date)}</b><span>последняя съёмка</span></div><div><b>${short((coming.at(-1) || {}).date)}</b><span>следующая съёмка</span></div></div>
-  <div class="ccard"><div>${contactPanel(d, c, auto)}${peoplePanels(c, org)}</div>
+  <div class="ccard"><div>${org ? html`${peoplePanels(c, org)}${contactPanel(d, c, auto)}` : html`${contactPanel(d, c, auto)}${peoplePanels(c, org)}`}</div>
   <div>${org ? orgBlock(d, c) : html`<a class="btn phone-only" href="#/shoot/new?client=${id}">Новая съёмка</a><section class="panel"><h2>История съёмок</h2>${history(d, shoots, cur)}</section>
     <section class="panel"><div class="row"><h2>Лояльность</h2><b class="big">${l.percent}%</b></div><p class="sub">${word(l.shoots)}${l.certs ? `, куплено сертификатов: ${l.certs}` : ''}. ${l.manual ? 'Скидка задана вручную.' : up ? `До скидки ${up.percent}% осталось: ${up.from - l.count}. Считаются съёмки и купленные сертификаты.` : 'Самый высокий уровень.'}</p><a class="link" href="#/calc?client=${id}">Посчитать скидку</a></section>`}
     <section class="panel"><div class="row"><h2>Сертификаты</h2><a class="link" href="#/cert/new?buyer=${id}">Продать</a></div>${certs.map((x) => { const to = recipientOf(d, x) === id ? 'себе' : who(recipientOf(d, x)) || x.recipient; return html`<p class="row"><a class="link" href="#/cert/${x.id}">Покупка, ${x.amount || 0} ${cur}${to === 'себе' ? ', себе' : to ? `, для: ${to}` : ''}</a>${status(x)}</p>`; })}${gifts.map((x) => html`<p class="row"><a class="link" href="#/cert/${x.id}">Подарок${who(x.buyerId) ? ` от: ${who(x.buyerId)}` : ''}, ${x.amount || 0} ${cur}</a>${status(x)}</p>`)}${certs.length || gifts.length ? '' : html`<p class="sub">Пока нет.</p>`}</section>

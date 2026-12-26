@@ -13,7 +13,9 @@ function quickSave(f) {
   f.querySelectorAll('[data-link]').forEach((x) => { x.innerHTML = [links(x.dataset.link, v[x.dataset.link])].flat().join(''); }); mark.textContent = '';
   clearTimeout(timers.get(key)); timers.set(key, setTimeout(async () => {
     const c = byId(store.data.clients, id); if (!c || c.deleted) return;
-    await store.save('clients', person ? { id, people: (c.people || []).map((p) => (p.id === person ? { ...p, ...v } : p)) } : { id, ...v }); mark.textContent = 'Сохранено';
+    const people = c.people || [], known = people.some((p) => p.id === person);
+    if (person && !known && !v.name) { mark.textContent = Object.values(v).some(Boolean) ? 'Впиши имя, чтобы сохранить' : ''; return; }
+    await store.save('clients', person ? { id, people: known ? people.map((p) => (p.id === person ? { ...p, ...v } : p)) : [...people, { id: person, ...v }] } : { id, ...v }); mark.textContent = 'Сохранено';
   }, 500));
 }
 export default {

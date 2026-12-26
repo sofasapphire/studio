@@ -37,7 +37,7 @@ export function fillScript(text, d, s, pack, gap = () => '___') {
   const cash = (v) => (v ? `${v} ${st.currency}` : '');
   const hours = num(s.hours) || (p && num(p.hours));
   const v = {
-    имя: s.who || (c && c.name), дата: fmtDate(s.date), время: s.time, место: s.place, вид: t && t.name.toLowerCase(), пакет: p && p.name,
+    имя: s.who || (c && ((c.kind === 'org' && ((c.people || [])[0] || {}).name) || c.name)), дата: fmtDate(s.date), время: s.time, место: s.place, вид: t && t.name.toLowerCase(), пакет: p && p.name,
     часы: hours && `${hours} ${Number.isInteger(hours) ? plural(hours, 'час', 'часа', 'часов') : 'часа'}`, цена: cash(price.total),
     предоплата: cash(Math.round((price.total * num(st.prepayPercent)) / 100)), остаток: s.id ? `${price.left} ${st.currency}` : '',
     скидка: s.clientId ? `${loyaltyOf(d, s.clientId, s.id).percent}%` : '', ссылка: s.gallery, хранение: fmtDate(s.galleryUntil),

@@ -19,13 +19,15 @@ export async function copy(text) {
 export const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : u ? 'https://' + u : '');
 export const nick = (v) => (v || '').trim().replace(/^https?:\/\/[^/]+\//, '').replace(/^@/, '').replace(/[/?].*$/, '');
 const digits = (v) => (v || '').replace(/\D/g, '');
+// «8 029 …» и «29 …» — белорусские номера: приводим к 375.
+const intl = (v) => { const n = digits(v); return n.length === 9 ? '375' + n : n.length === 11 && n.startsWith('80') ? '375' + n.slice(2) : n; };
 export function contacts(c) {
   if (!c) return [];
   return [
     c.telegram && ['Telegram', `https://t.me/${encodeURIComponent(nick(c.telegram))}`],
     c.instagram && ['Instagram', `https://instagram.com/${encodeURIComponent(nick(c.instagram))}`],
-    c.phone && ['Позвонить', `tel:+${digits(c.phone)}`],
-    c.phone && ['WhatsApp', `https://wa.me/${digits(c.phone)}`],
+    c.phone && ['Позвонить', `tel:+${intl(c.phone)}`],
+    c.phone && ['WhatsApp', `https://wa.me/${intl(c.phone)}`],
   ].filter(Boolean);
 }
 const P = {

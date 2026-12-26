@@ -1,9 +1,7 @@
-import { html, head, field, select, empty, contacts } from '../../core/ui.js';
-import { clientAbout, ownPaid, recipientOf, clientKind, CLIENT_KINDS, norm, promosOf, fillPromo, certState, CERT_STATES, alive, typesOf, todayISO, daysBetween, byId, loyaltyOf, moneyOf, settingsOf, fmtDate, plural, scriptsFor, fillScript } from '../../rules/index.js';
-import { shootCard, scriptBlock } from '../shoots/view.js';
-import { clientTabs, orgBlock } from '../orgs/view.js';
+import { html, head, field, select, empty } from '../../core/ui.js';
+import { clientAbout, ownPaid, clientKind, CLIENT_KINDS, norm, alive, todayISO, daysBetween, byId, settingsOf, typesOf } from '../../rules/index.js';
+import { clientTabs } from '../orgs/view.js';
 import { topRight } from '../today/view.js';
-const word = (n) => `${n} ${plural(n, 'съёмка', 'съёмки', 'съёмок')}`;
 // Фильтр живёт до закрытия приложения: после карточки клиента список остаётся таким же.
 const START = { k: '', q: '', type: '', last: '', source: '', next: '', from: '', to: '', sort: 'new' };
 export const filter = { ...START };
@@ -53,24 +51,6 @@ export function clientsView(d, _, q) {
   <div class="panel filter" data-clients>${field('Поиск', 'q', filter.q, { type: 'search', ph: 'Имя, описание, телефон или ник' })}
     <details class="more" ${matchMedia('(min-width:900px)').matches || Object.keys(START).some((k) => !['q', 'sort', 'k'].includes(k) && filter[k]) ? 'open' : ''}><summary>Фильтры</summary><div class="cols">${select('Вид съёмки', 'type', filter.type, [['', 'все виды'], ...typesOf(d).map((t) => [t.id, t.name])])}${select('Откуда узнал', 'source', filter.source, [['', 'любой источник'], ...sources, [NO_SOURCE, 'не указан']])}${select('Следующая съёмка', 'next', filter.next, [['', 'любая'], ['yes', 'назначена'], ['no', 'не назначена']])}${select('Последняя съёмка', 'last', filter.last, LAST)}${field('Последняя с', 'from', filter.from, { type: 'date' })}${field('по', 'to', filter.to, { type: 'date' })}${select('Порядок', 'sort', filter.sort, SORT)}</div></details></div>
   <div id="clients-list">${clientsList(d)}</div>`;
-}
-export function clientView(d, id) {
-  const c = byId(d.clients, id); if (!c) return html`${head('Клиент', '', '#/clients')}${empty('Клиент не найден.')}`;
-  const l = loyaltyOf(d, id), st = settingsOf(d), shoots = alive(d.shoots).filter((s) => s.clientId === id).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1));
-  const paid = shoots.reduce((a, s) => a + ownPaid(s), 0) + alive(d.certs).filter((x) => x.buyerId === id).reduce((a, x) => a + (Number(x.amount) || 0), 0), next = [...st.loyalty].sort((a, b) => a.from - b.from).find((x) => x.from > l.count);
-  const org = clientKind(c) === 'org', certs = alive(d.certs).filter((x) => x.buyerId === id), gifts = alive(d.certs).filter((x) => x.buyerId !== id && recipientOf(d, x) === id), who = (cid) => (byId(d.clients, cid) || {}).name, tasks = alive(d.tasks).filter((x) => x.clientId === id && !x.done);
-  return html`${head(c.name, html`<a class="link" href="#/client/${id}/edit">Изменить</a>`, org ? '#/orgs' : '#/clients')}
-  <section class="panel"><div class="chips">${contacts(c).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div>
-    <p class="sub">${[c.phone, c.source && 'Источник: ' + c.source, c.birthday && 'День рождения: ' + fmtDate(c.birthday)].filter(Boolean).join(' · ')}</p>${c.about ? html`<p><b>${c.about}</b></p>` : ''}${c.note ? html`<p class="msg">${c.note}</p>` : ''}</section>
-  ${(c.people || []).length ? html`<section class="panel"><h2>${org ? 'Контактные лица' : 'Люди в карточке'}</h2>${c.people.map((p) => html`<div class="note"><b>${p.name}</b><p class="sub">${[p.phone, p.birthday && 'День рождения: ' + fmtDate(p.birthday)].filter(Boolean).join(' · ')}</p><div class="chips">${contacts({ phone: p.phone, telegram: p.nick }).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}${org ? '' : html`<button class="chip" data-act="person-split" data-id="${id}" data-person="${p.id}">Завести отдельную карточку</button>`}</div></div>`)}</section>` : ''}
-  ${org ? orgBlock(d, c) : html`<section class="panel"><div class="row"><h2>Лояльность</h2><b class="big">${l.percent}%</b></div><p class="sub">${word(l.shoots)}${l.certs ? `, куплено сертификатов: ${l.certs}` : ''}, оплачено ${paid} ${st.currency}. ${l.manual ? 'Скидка задана вручную.' : next ? `Скидка ${next.percent}% откроется через ${next.from - l.count}: считаются съёмки и купленные сертификаты.` : 'Самый высокий уровень.'}</p><a class="link" href="#/calc?client=${id}">Посчитать скидку</a></section>
-  <a class="btn" href="#/shoot/new?client=${id}">Новая съёмка</a>
-  <h2>История</h2>${shoots.length ? html`<div class="list">${shoots.map((s) => shootCard(d, s))}</div>` : empty('Съёмок ещё не было.')}`}
-  ${certs.length || gifts.length ? html`<section class="panel"><h2>Сертификаты</h2>${certs.map((x) => { const to = recipientOf(d, x) === id ? 'себе' : who(recipientOf(d, x)) || x.recipient; return html`<p class="row"><a class="link" href="#/cert/${x.id}">Покупка, ${x.amount || 0} ${st.currency}${to === 'себе' ? ', себе' : to ? `, для: ${to}` : ''}</a><span class="sub">${CERT_STATES[certState(x, todayISO())]}</span></p>`; })}${gifts.map((x) => html`<p class="row"><a class="link" href="#/cert/${x.id}">Подарок${who(x.buyerId) ? ` от: ${who(x.buyerId)}` : ''}, ${x.amount || 0} ${st.currency}</a><span class="sub">${CERT_STATES[certState(x, todayISO())]}</span></p>`)}</section>` : ''}
-  ${tasks.length ? html`<section class="panel"><h2>Обещания и дела</h2>${tasks.map((x) => html`<p><a class="link" href="#/task/${x.id}">${x.title}</a></p>`)}</section>` : ''}
-  <div class="chips"><a class="chip" href="#/cert/new?buyer=${id}">Продать сертификат</a><a class="chip" href="#/task/new?client=${id}&promise=1">Добавить обещание</a></div>
-  <h2>Написать</h2>${promosOf(d).filter((p) => p.on && !c.noPromo && !org).map((p) => html`<details class="card"><summary>${p.name}${p.percent ? `, ${p.percent}%` : ''}</summary>${scriptBlock('', fillPromo(p, c))}</details>`)}${scriptsFor(d, 'loyalty').map((x) => scriptBlock(x.title, fillScript(x.text, d, { clientId: id })))}
-  <p class="foot"><button class="link danger" data-act="del" data-col="clients" data-id="${id}" data-to="#/clients">Удалить клиента</button></p>`;
 }
 const PEOPLE = 5;
 export function clientForm(d, id, q) {

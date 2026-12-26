@@ -9,6 +9,7 @@ export * from './certs.js';
 export * from './tasks.js';
 export * from './agenda.js';
 export * from './orgs.js';
+export * from './about.js';
 export * from './promos.js';
 export * from './reminders.js';
 export * from './scripts.js';

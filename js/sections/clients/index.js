@@ -19,7 +19,7 @@ export default {
   },
   forms: {
     async client(v, f) {
-      const r = Object.fromEntries(['kind', 'name', 'phone', 'source', 'birthday', 'note', 'terms'].map((k) => [k, (v[k] || '').trim()]));
+      const r = Object.fromEntries(['kind', 'name', 'about', 'phone', 'source', 'birthday', 'note', 'terms'].map((k) => [k, (v[k] || '').trim()]));
       const people = v.kind === 'person' ? [] : [0, 1, 2, 3, 4].filter((i) => (v['pname' + i] || '').trim()).map((i) => ({ id: v['pid' + i] || store.uid(), name: v['pname' + i].trim(), phone: v['pphone' + i], nick: nick(v['pnick' + i]), birthday: v['pbirthday' + i] }));
       const s = await store.save('clients', { ...(f.dataset.id && { id: f.dataset.id }), ...r, people, everyDays: Number(v.everyDays) || '', noPromo: !v.promo, discount: v.discount === '' ? '' : Number(v.discount), telegram: nick(v.telegram), instagram: nick(v.instagram) }); go(`#/client/${s.id}`);
     },

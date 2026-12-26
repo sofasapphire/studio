@@ -16,6 +16,7 @@
 | Подстановки в тексты `{имя}` | `js/rules/scripts.js` |
 | Этапы съёмки | `js/rules/stages.js` |
 | Настройки по умолчанию | `js/rules/settings.js` |
+| Описание клиента и съёмки одной строкой | `js/rules/about.js` |
 | Повторы | `js/rules/dups.js` |
 | Виды и цвета дел, длительность | `js/rules/tasks.js` |
 | События календаря, занятость, пересечения | `js/rules/agenda.js` |

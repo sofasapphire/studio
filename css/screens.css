@@ -13,6 +13,10 @@
 .cards{display:grid;gap:10px}.bigcard{display:block;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:12px 16px}.bigcard .row b{font-size:17px;font-weight:500;overflow-wrap:anywhere}.bigcard em{font-style:normal;font-size:13px;color:var(--muted);white-space:nowrap}.bigcard dl{margin:8px 0 0;border-top:1px solid var(--line);padding-top:6px;font-size:15px}.bigcard dt{display:flex;align-items:center;gap:6px}.bigcard dt svg{width:16px;height:16px}.bigcard dd{text-align:right}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.tags i{font-style:normal;font-size:13px;background:var(--tint);border-radius:99px;padding:2px 10px}
 .pairs{margin:6px 0 2px;clear:both}.pairs .link{padding:0}
+/* финансы: строка нажимается целиком */
+.brow,.table tr{position:relative}.whole::after{content:"";position:absolute;inset:0}.brow:has(.whole):hover,.table tbody tr:has(.whole):hover{background:var(--bg)}.brow.on{background:var(--tint);border-radius:8px;box-shadow:0 0 0 6px var(--tint)}#fin-list{scroll-margin-top:12px}.kindline i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:6px}
+/* картотека: описание */
+.people .about{color:var(--muted);font-size:14px;line-height:1.35;max-width:320px}
 /* отзывы */
 .reviews{display:grid;gap:12px;align-items:start}.review .msg{margin-bottom:10px}.review b{font-weight:500}
 /* календарь */
@@ -33,7 +37,7 @@
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.unit{display:flex;align-items:center;gap:8px;flex:none;color:var(--muted);font-size:14px;min-width:132px}.unit input{width:84px!important;color:var(--ink)}.set.pair{justify-content:flex-start;flex-wrap:wrap}.set+.btn{margin-top:14px}
 /* люди в карточке клиента */
 .person{border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:4px 12px;display:grid;grid-template-columns:1fr 1fr;gap:0 12px;min-width:0}.person .field{min-width:0}[data-form=client]:not([data-kind=org]) .for-org,[data-form=client][data-kind=person] .for-group,[data-form=client]:not([data-kind=person]) .for-person{display:none}
-@media(max-width:899px){.seg a{white-space:nowrap;font-size:14px}.calnav h2{font-size:17px}[data-shoots] .cols{grid-template-columns:1fr}.seg:has(a:nth-child(4)){flex-wrap:wrap}.seg:has(a:nth-child(4)) a{flex:1 0 40%}.calbar .seg:has(a:nth-child(4)) a{flex:1 0 0}.boardbar{display:block}.cell{min-height:50px}.cell .num{padding:8px 0 4px}.cell .num::after{content:"";position:absolute;inset:0}.block time{display:none}.home .line{grid-template-columns:56px minmax(0,1fr) auto}}
+@media(max-width:899px){.people .about{grid-column:1/-1;max-width:none;margin-bottom:4px}.seg a{white-space:nowrap;font-size:14px}.calnav h2{font-size:17px}[data-shoots] .cols{grid-template-columns:1fr}.seg:has(a:nth-child(4)){flex-wrap:wrap}.seg:has(a:nth-child(4)) a{flex:1 0 40%}.calbar .seg:has(a:nth-child(4)) a{flex:1 0 0}.boardbar{display:block}.cell{min-height:50px}.cell .num{padding:8px 0 4px}.cell .num::after{content:"";position:absolute;inset:0}.block time{display:none}.home .line{grid-template-columns:56px minmax(0,1fr) auto}}
 @media(min-width:900px){
 .reviews{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}.home{grid-template-columns:minmax(0,5fr) minmax(0,8fr)}.home .totals{grid-column:1/-1}.home .remind{padding:10px 14px}.cards{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));align-items:start}
 [data-page=calendar] .stats{max-width:620px}[data-page=calendar] .stats div{padding:6px 14px}.calbar{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}.calnav{flex:1 1 380px}.calnav h2{text-align:left;order:3}.calnav .chip{order:4}.calbar .seg a{padding:7px 14px;white-space:nowrap}

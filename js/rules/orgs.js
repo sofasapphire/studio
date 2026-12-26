@@ -3,7 +3,7 @@ import { alive } from './records.js';
 import { atLeast } from './stages.js';
 import { moneyOf } from './money.js';
 import { daysBetween } from './dates.js';
-export const CLIENT_KINDS = [['person', 'Человек'], ['pair', 'Пара или семья'], ['org', 'Организация']];
+export const CLIENT_KINDS = [['person', 'Клиент'], ['pair', 'Пара'], ['org', 'Организация']];
 export const clientKind = (c) => c.kind || 'person';
 export function rhythmOf(d, c, today) {
   const mine = alive(d.shoots).filter((s) => s.clientId === c.id && !s.cancelled && s.date), past = mine.filter((s) => s.date <= today && atLeast(s, 'shot'));

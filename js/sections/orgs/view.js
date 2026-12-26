@@ -6,7 +6,7 @@ const cash = (v) => Math.round(v).toLocaleString('ru-RU'), short = (iso) => (iso
 const total = (n, sum, cur) => (n ? `${n} ${plural(n, 'съёмка', 'съёмки', 'съёмок')}, ${cash(sum)} ${cur}` : 'съёмок не было');
 export function clientTabs(d, now) {
   const all = alive(d.clients), n = (f) => all.filter(f).length;
-  return tabs([['all', 'Все', '#/clients', all.length], ['people', 'Люди и пары', '#/clients?k=people', n((c) => clientKind(c) !== 'org')], ['orgs', 'Организации', '#/orgs', n((c) => clientKind(c) === 'org')]], now);
+  return tabs([['all', 'Все клиенты', '#/clients', all.length], ['person', 'Клиенты', '#/clients?k=person', n((c) => clientKind(c) === 'person')], ['pair', 'Пары', '#/clients?k=pair', n((c) => clientKind(c) === 'pair')], ['orgs', 'Организации', '#/orgs', n((c) => clientKind(c) === 'org')]], now);
 }
 export function orgsView(d) {
   const today = todayISO(), cur = settingsOf(d).currency, order = { late: 0, wrote: 1, planned: 2, ok: 3, none: 4, sleep: 5 };

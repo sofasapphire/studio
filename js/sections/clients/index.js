@@ -2,6 +2,7 @@
 import * as store from '../../core/store.js';
 import { $, nick } from '../../core/ui.js';
 import { go, render } from '../../core/router.js';
+import { relink } from '../dups/index.js';
 import { byId } from '../../rules/index.js';
 import { clientsView, clientForm, clientsList, filter, resetFilter } from './view.js';
 import { clientCard, links, MAX_PEOPLE } from './card.js';
@@ -17,6 +18,13 @@ function quickSave(f) {
     if (person && !known && !v.name) { mark.textContent = Object.values(v).some(Boolean) ? 'Впиши имя, чтобы сохранить' : ''; return; }
     await store.save('clients', person ? { id, people: known ? people.map((p) => (p.id === person ? { ...p, ...v } : p)) : [...people, { id: person, ...v }] } : { id, ...v }); mark.textContent = 'Сохранено';
   }, 500));
+}
+// Человек становится частью пары или организации. Всё, чему нет места в полях человека, дописывается в заметки карточки.
+async function addInto(intoId, c) {
+  const to = byId(store.data.clients, intoId), people = to.people || []; if (people.length >= MAX_PEOPLE) throw new Error(`В карточке «${to.name}» уже ${MAX_PEOPLE} человек`);
+  const extra = [c.about, c.note, c.source && `откуда: ${c.source}`, c.discount && `личная скидка ${c.discount}%`].filter(Boolean).join('; ');
+  await store.save('clients', { id: to.id, people: [...people, { id: store.uid(), name: c.name, phone: c.phone || '', nick: c.telegram || '', instagram: c.instagram || '', birthday: c.birthday || '' }], ...(extra && { note: [to.note, `${c.name}: ${extra}`].filter(Boolean).join('\n') }) });
+  return to;
 }
 export default {
   routes: { clients: clientsView, client: (d, id, q, mode) => (id === 'new' || mode === 'edit' ? clientForm(d, id, q) : clientCard(d, id)) },
@@ -39,9 +47,18 @@ export default {
   },
   forms: {
     'client-quick'(v, f) { quickSave(f); },
+    async 'client-into'(v, f) {
+      const c = byId(store.data.clients, f.dataset.id), to = byId(store.data.clients, v.into); if (!to) throw new Error('Выбери пару или организацию');
+      if (!confirm(`Добавить «${c.name}» в «${to.name}»? Контакты и съёмки перейдут туда, отдельной карточки больше не будет.`)) return;
+      await addInto(to.id, c);
+      for (const s of store.data.shoots.filter((x) => !x.deleted && x.clientId === c.id)) await store.save('shoots', { id: s.id, clientId: to.id, who: s.who || c.name });
+      await relink(['tasks'], 'clientId', c.id, to.id); await relink(['certs'], 'buyerId', c.id, to.id); await relink(['certs'], 'recipientId', c.id, to.id); await store.remove('clients', c.id); go(`#/client/${to.id}`);
+    },
     async client(v, f) {
+      if (!f.dataset.id && v.kind === 'person' && v.into) { const to = await addInto(v.into, { ...v, name: v.name.trim(), telegram: nick(v.telegram), instagram: nick(v.instagram) }); go(`#/client/${to.id}`); return; }
+      const before = (byId(store.data.clients, f.dataset.id) || {}).people || [];
       const r = Object.fromEntries(['kind', 'name', 'about', 'phone', 'source', 'birthday', 'note', 'terms'].map((k) => [k, (v[k] || '').trim()]));
-      const people = v.kind === 'person' ? [] : [0, 1, 2, 3, 4].filter((i) => (v['pname' + i] || '').trim()).map((i) => ({ id: v['pid' + i] || store.uid(), name: v['pname' + i].trim(), phone: v['pphone' + i], nick: nick(v['pnick' + i]), birthday: v['pbirthday' + i] }));
+      const people = v.kind === 'person' ? [] : [0, 1, 2, 3, 4].filter((i) => (v['pname' + i] || '').trim()).map((i) => ({ ...before.find((p) => p.id === v['pid' + i]), id: v['pid' + i] || store.uid(), name: v['pname' + i].trim(), phone: v['pphone' + i], nick: nick(v['pnick' + i]), birthday: v['pbirthday' + i] }));
       const s = await store.save('clients', { ...(f.dataset.id && { id: f.dataset.id }), ...r, people, everyDays: Number(v.everyDays) || '', noPromo: !v.promo, discount: v.discount === '' ? '' : Number(v.discount), telegram: nick(v.telegram), instagram: nick(v.instagram) }); go(`#/client/${s.id}`);
     },
   },

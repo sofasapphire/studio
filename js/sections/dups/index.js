@@ -4,7 +4,7 @@ import { toast } from '../../core/ui.js';
 import { render } from '../../core/router.js';
 import { alive, byId, typeMoves, sameClients, sameShoots, joined } from '../../rules/index.js';
 import { dupsView } from './view.js';
-const relink = async (cols, field, from, to) => { for (const col of cols) for (const x of alive(store.data[col])) if (x[field] === from) await store.save(col, { id: x.id, [field]: to }); };
+export const relink = async (cols, field, from, to) => { for (const col of cols) for (const x of alive(store.data[col])) if (x[field] === from) await store.save(col, { id: x.id, [field]: to }); };
 async function moveType(from, to) { await relink(['shoots', 'packages', 'scripts', 'certs'], 'typeId', from, to); if (byId(store.data.types, from)) await store.remove('types', from); }
 export async function tidyTypes() { for (const m of typeMoves(store.data)) await moveType(m.from, m.to); }
 async function joinShoots(a, b) { await store.save('shoots', joined(a, b)); await relink(['tasks', 'certs'], 'shootId', b.id, a.id); await store.remove('shoots', b.id); }

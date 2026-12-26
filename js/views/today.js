@@ -17,7 +17,7 @@ export function todayView(d) {
   <details class="add"><summary>Добавить дело или встречу</summary>${taskForm(today)}</details>
   <h2>Ближайшие съёмки</h2>
   ${soon.length ? html`<div class="list">${soon.map((s) => shootCard(d, s))}</div>` : empty('На две недели вперёд съёмок нет.', html`<a class="btn small" href="#/shoot/new">Новая съёмка</a>`)}
-  <h2>Деньги</h2><div class="stats"><div><b>${Math.round(got * 100) / 100}</b><span>получено за месяц, ${st.currency}</span></div><div><b>${Math.round(wait * 100) / 100}</b><span>ещё доплатят, ${st.currency}</span></div></div>`;
+  <div class="row"><h2>Деньги</h2><a class="link" href="#/stats">Статистика за год</a></div><div class="stats"><div><b>${Math.round(got * 100) / 100}</b><span>получено за месяц, ${st.currency}</span></div><div><b>${Math.round(wait * 100) / 100}</b><span>ещё доплатят, ${st.currency}</span></div></div>`;
 }
 export const taskForm = (date) => html`<form data-form="task" class="panel"><label class="field"><span>Что сделать</span><input name="title" required></label>
   <div class="two"><label class="field"><span>Дата</span><input type="date" name="date" value="${date}" required></label><label class="field"><span>Время</span><input type="time" name="time"></label></div><button class="btn small">Добавить</button></form>`;

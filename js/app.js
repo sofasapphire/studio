@@ -8,6 +8,7 @@ import { listView, shootView, shootForm } from './views/shoots.js';
 import { clientsView, clientsList, filter, resetFilter, clientView, clientForm } from './views/clients.js';
 import { scriptsView, packageForm, scriptForm } from './views/scripts.js';
 import { calcView, calcUpdate, calcLink } from './views/calc.js';
+import { statsView } from './views/stats.js';
 import { settingsView } from './views/settings.js';
 
 const main = $('#main'), nav = $('#nav');
@@ -23,7 +24,7 @@ function route() {
   if (a === 'client') return id === 'new' || mode === 'edit' ? clientForm(d, id) : clientView(d, id);
   if (a === 'package') return packageForm(d, id, q);
   if (a === 'script') return scriptForm(d, id, q);
-  return ({ calendar: calendarView, shoots: listView, clients: clientsView, scripts: scriptsView, calc: calcView, settings: settingsView }[a] || todayView)(d, id, q);
+  return ({ calendar: calendarView, shoots: listView, clients: clientsView, scripts: scriptsView, calc: calcView, stats: statsView, settings: settingsView }[a] || todayView)(d, id, q);
 }
 function render() {
   const same = lastHash === location.hash, y = scrollY; lastHash = location.hash; dirtyForm = false;
@@ -31,7 +32,7 @@ function render() {
   if (!store.data && location.hash === '#/forgot') { main.innerHTML = forgotView(vault); return; }
   if (!store.data) { main.innerHTML = vault ? unlockView() : setupView(location.hash.includes('/code')); return; }
   main.innerHTML = route();
-  const a = location.hash.replace(/^#\//, '').split(/[/?]/)[0] || 'today', tab = { shoots: 'calendar', shoot: location.hash.includes('new') ? 'shoot/new' : 'calendar', client: 'clients', package: 'scripts', script: 'scripts', calc: 'scripts' }[a] || a;
+  const a = location.hash.replace(/^#\//, '').split(/[/?]/)[0] || 'today', tab = { shoots: 'calendar', shoot: location.hash.includes('new') ? 'shoot/new' : 'calendar', client: 'clients', package: 'scripts', script: 'scripts', calc: 'scripts', stats: 'today' }[a] || a;
   nav.querySelectorAll('a').forEach((x) => (x.dataset.nav === tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')));
   showSync(); const f = $('[data-form=shoot]'); if (f) hints(f);
   const k = $('[data-form=calc]'); if (k) calcUpdate(k, store.data, '');

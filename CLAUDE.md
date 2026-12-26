@@ -1,0 +1,38 @@
+# CLAUDE.md — «Моя студия»
+
+Отвечай на русском. Чистые HTML, CSS, JS без сборки. Открывай только нужный файл из таблицы, не читай проект целиком.
+
+| Задача | Файл |
+|---|---|
+| Пункт меню, порядок меню | `js/core/nav.js` → `MENU` |
+| Экран раздела | `js/sections/<раздел>/view.js` |
+| Кнопки и формы раздела | `js/sections/<раздел>/index.js` |
+| Расчёты дохода и средних | `js/rules/finance.js` |
+| Суммы, скидка, доли | `js/rules/money.js`, `loyalty.js` |
+| Напоминания (приложение и бот) | `js/rules/reminders.js` |
+| Акции по умолчанию и поводы | `js/rules/promos.js` |
+| Колонки доски по умолчанию | `js/rules/board.js` |
+| Сертификаты | `js/rules/certs.js` |
+| Подстановки в тексты `{имя}` | `js/rules/scripts.js` |
+| Этапы съёмки | `js/rules/stages.js` |
+| Настройки по умолчанию | `js/rules/settings.js` |
+| Повторы | `js/rules/dups.js` |
+| Хранение, синхронизация, загрузка файла | `js/core/store.js` |
+| Шифрование | `js/core/crypto.js` |
+| Поля, значки, шапка экрана | `js/core/ui.js`; поле «клиент» — `js/core/people.js` |
+| Цвета и шрифты / карточки / меню / таблицы, доска, прайс | `css/base.css` / `blocks.css` / `nav.css` / `sections.css` |
+
+Разделы: `today calendar board shoots clients finance price scripts certs promos calc settings dups lock`.
+
+## Как устроено
+- `rules/` — только расчёты, без браузера. Всё импортируется из `rules/index.js`.
+- Раздел экспортирует `{ routes, nav, actions, forms, input, ready }` (описание — в начале `core/router.js`). `data-act="имя"` → `actions`, `data-form="имя"` → `forms`. Имена уникальны на всё приложение.
+- Изменение данных — только `store.save(коллекция, { id, поля })` и `store.remove`. Коллекции: `clients shoots packages scripts types tasks settings columns promos certs`. Новую добавить в `COLLECTIONS` (`rules/merge.js`).
+- Экран строится через html`…`: он экранирует текст. Готовый HTML строкой не вставлять.
+- Пакет (`packages`): цена и состав правятся в «Прайс-листе», поле `text` — в «Скриптах».
+
+## После правок
+1. Новый файл — в список `FILES` в `sw.js`.
+2. Менялись `js/rules/` или `core/crypto.js` — запустить `../sync-bot.sh` и отправить репозиторий `../data`.
+3. Проверить ширину 390px и компьютер.
+4. Личных данных в этом репозитории быть не должно: он открытый.

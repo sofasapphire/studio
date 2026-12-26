@@ -1,0 +1,65 @@
+// Съёмки: карточка, форма, этапы, оплаты, комментарии.
+import * as store from '../../core/store.js';
+import { $, toast } from '../../core/ui.js';
+import { go, render } from '../../core/router.js';
+import { resolveClient } from '../../core/people.js';
+import { byId, alive, todayISO, stageIndex, loyaltyOf, plural, norm } from '../../rules/index.js';
+import { listView, shootView, shootForm } from './view.js';
+const shoot = (id) => byId(store.data.shoots, id);
+const num = (v) => (v === '' || v == null ? '' : Number(v));
+export async function setStage(id, stage) {
+  const s = shoot(id), t = todayISO(), r = { id, stage };
+  if (stageIndex(stage) >= stageIndex('delivered')) r.deliveredOn = s.deliveredOn || t; else Object.assign(r, { deliveredOn: '', remindedOn: '', endRemindedOn: '' });
+  r.downloadedOn = stage === 'done' ? s.downloadedOn || t : '';
+  await store.save('shoots', r);
+}
+async function addPayment(s, p) {
+  await store.save('shoots', { id: s.id, payments: [...(s.payments || []), { id: store.uid(), date: todayISO(), ...p }] });
+  if (['lead', 'booked'].includes(s.stage)) await setStage(s.id, 'prepaid');
+}
+// Подсказки в форме: занятая дата и скидка постоянного клиента.
+function hints(f) {
+  const d = store.data, day = f.date.value, others = alive(d.shoots).filter((s) => !s.cancelled && s.date === day && day && s.id !== f.dataset.id);
+  $('#date-hint').textContent = others.length ? `В этот день уже есть: ${others.map((s) => [(byId(d.clients, s.clientId) || {}).name, s.time].filter(Boolean).join(' в ')).join(', ')}` : '';
+  const c = alive(d.clients).find((x) => norm(x.name) === norm(f.client.value)), l = c && loyaltyOf(d, c.id, f.dataset.id);
+  $('#client-hint').textContent = l && (l.count || l.percent) ? `Уже ${l.count} ${plural(l.count, 'съёмка', 'съёмки', 'съёмок')}, скидка ${l.percent}%` : '';
+  return l;
+}
+export default {
+  routes: { shoots: listView, shoot: (d, id, q, mode) => (id === 'new' || mode === 'edit' ? shootForm(d, id, q) : shootView(d, id)) },
+  nav: { shoots: 'calendar', shoot: 'calendar' },
+  ready() { const f = $('[data-form=shoot]'); if (f) hints(f); },
+  input(e, f) {
+    if (!f || f.dataset.form !== 'shoot') return;
+    const l = hints(f), n = e.target.name;
+    if (n === 'client' && !f.dataset.id) f.discount.value = l && l.percent ? l.percent : '';
+    if (n === 'packageId') { const p = byId(store.data.packages, f.packageId.value); if (p) { f.price.value = p.price; f.hours.value = p.hours; if (p.typeId) f.typeId.value = p.typeId; } }
+  },
+  actions: {
+    async stage(b) { await setStage(b.dataset.id, b.dataset.stage); render(); },
+    async mark(b) { await store.save('shoots', { id: b.dataset.id, [b.dataset.field]: todayISO() }); render(); },
+    async unpay(b) {
+      const s = shoot(b.dataset.id), p = s.payments.find((x) => x.id === b.dataset.pay); if (!confirm('Убрать эту оплату?')) return;
+      await store.save('shoots', { id: s.id, payments: s.payments.filter((x) => x !== p) });
+      if (p.certId && byId(store.data.certs, p.certId)) await store.save('certs', { id: p.certId, usedOn: '', shootId: '' });
+      render();
+    },
+    async uncomment(b) { const s = shoot(b.dataset.id); if (confirm('Удалить комментарий?')) { await store.save('shoots', { id: s.id, comments: s.comments.filter((p) => p.id !== b.dataset.com) }); render(); } },
+    async cancel(b) { const s = shoot(b.dataset.id); await store.save('shoots', { id: s.id, cancelled: !s.cancelled }); render(); },
+  },
+  forms: {
+    async shoot(v, f) {
+      const old = shoot(f.dataset.id), clientId = await resolveClient(v.client, old && old.clientId);
+      const shares = [[v.who1, v.per1], [v.who2, v.per2]].filter(([, p]) => Number(p)).map(([who, percent]) => ({ who, percent: Number(percent) }));
+      const r = { clientId, date: v.date, time: v.time, typeId: v.typeId, packageId: v.packageId, place: v.place, price: num(v.price), hours: num(v.hours), discount: num(v.discount), deadline: v.deadline, gallery: v.gallery.trim(), galleryUntil: v.galleryUntil, shares };
+      if (old) { r.id = old.id; if (old.date !== v.date) r.prepSentOn = ''; if ((old.galleryUntil || '') !== v.galleryUntil) r.endRemindedOn = ''; } else Object.assign(r, { stage: 'lead', payments: [], comments: [] });
+      const s = await store.save('shoots', r); go(`#/shoot/${s.id}`);
+    },
+    async pay(v, f) { await addPayment(shoot(f.dataset.id), { amount: Number(v.amount) }); render(); },
+    async 'pay-cert'(v, f) {
+      const c = byId(store.data.certs, v.cert), s = shoot(f.dataset.id);
+      await addPayment(s, { amount: Number(c.amount) || 0, certId: c.id }); await store.save('certs', { id: c.id, usedOn: todayISO(), shootId: s.id }); render(); toast('Сертификат использован');
+    },
+    async comment(v, f) { const s = shoot(f.dataset.id); await store.save('shoots', { id: s.id, comments: [...(s.comments || []), { id: store.uid(), date: todayISO(), text: v.text.trim() }] }); render(); },
+  },
+};

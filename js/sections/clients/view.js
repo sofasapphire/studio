@@ -12,7 +12,7 @@ export function sourceSelect(d, value) {
 // Пары и организации, в которые можно добавить человека.
 export function groupSelect(d, blank, kinds = ['pair', 'org'], selfId = '', fresh = false) {
   const list = (k) => alive(d.clients).filter((c) => clientKind(c) === k && c.id !== selfId).sort((a, b) => a.name.localeCompare(b.name, 'ru')), part = (name, k) => (list(k).length ? html`<optgroup label="${name}">${list(k).map((c) => html`<option value="${c.id}">${c.name}</option>`)}</optgroup>` : '');
-  return fresh || kinds.some((k) => list(k).length) ? html`<select name="into" aria-label="Пара или организация"><option value="">${blank}</option>${kinds.includes('pair') ? part('Пары', 'pair') : ''}${kinds.includes('org') ? part('Организации', 'org') : ''}${fresh ? html`<option value="new">+ Новая организация</option>` : ''}</select>` : '';
+  return fresh || kinds.some((k) => list(k).length) ? html`<select name="into" aria-label="Пара или организация"><option value="">${blank}</option>${kinds.includes('pair') ? part('Пары', 'pair') : ''}${kinds.includes('org') ? part('Организации', 'org') : ''}${fresh && kinds.includes('pair') ? html`<option value="newpair">+ Новая пара</option>` : ''}${fresh ? html`<option value="new">+ Новая организация</option>` : ''}</select>` : '';
 }
 // Организации, к которым можно отнести съёмки карточки.
 export function orgSelect(d, selfId, blank) {

@@ -53,6 +53,17 @@ async function moveToOrg(id, orgId) {
   if (extra) await store.save('clients', { id: to.id, note: [to.note, `${c.name}: ${extra}`].filter(Boolean).join('\n') });
   await moveAll(c, to, true); return true;
 }
+// Карточка клиента становится парой: контакты переходят к первому человеку, съёмки и всё остальное остаются на месте.
+async function makePair(id, name) {
+  const d = store.data, c = byId(d.clients, id); if (!name) throw new Error('Впиши имя второго человека');
+  const same = alive(d.clients).filter((x) => x.id !== id && clientKind(x) === 'person' && norm(x.name) === norm(name));
+  const other = same.length === 1 && confirm(`Карточка «${same[0].name}» уже есть. Это тот же человек? Если да, его контакты и съёмки перейдут в пару, а отдельной карточки больше не будет.`) ? same[0] : null;
+  const own = (c.people || []).length ? c.people : [{ id: store.uid(), name: c.name, phone: c.phone || '', nick: c.telegram || '', instagram: c.instagram || '', birthday: c.birthday || '' }];
+  const clean = (c.people || []).length ? {} : { phone: '', telegram: '', instagram: '', birthday: '' };
+  await store.save('clients', { id, kind: 'pair', name: `${c.name} и ${other ? other.name : name}`, ...clean, people: other ? own : [...own, { id: store.uid(), name, phone: '', nick: '', instagram: '', birthday: '' }] });
+  if (other) { await addInto(id, other); await moveAll(other, byId(store.data.clients, id)); }
+  render();
+}
 // Новая организация из карточки клиента. Если в карточке есть контакты, это человек: он становится ответственным. Иначе название уходит только в описание съёмок.
 async function moveToNewOrg(id, title) {
   const d = store.data, c = byId(d.clients, id); if (!title) throw new Error('Впиши название организации');
@@ -69,7 +80,7 @@ export default {
   input(e, f) {
     if (f && f.dataset.form === 'client-quick') { quickSave(f); return; }
     if (f && f.dataset.form === 'client' && e.target.name === 'source') f.dataset.ref = isReferral(e.target.value) ? 'yes' : 'no';
-    if (f && f.dataset.form === 'client-into' && e.target.name === 'into') { f.dataset.fresh = e.target.value === 'new' ? 'yes' : 'no'; if (e.target.value === 'new') f.title.focus(); }
+    if (f && f.dataset.form === 'client-into' && e.target.name === 'into') { const hint = { new: 'Название организации', newpair: 'Имя второго человека' }[e.target.value]; f.dataset.fresh = hint ? 'yes' : 'no'; if (hint) { f.title.placeholder = hint; f.title.setAttribute('aria-label', hint); f.title.focus(); } }
     if (f && f.dataset.form === 'client' && e.target.name === 'kind') f.dataset.kind = e.target.value;
     if (e.target.closest('[data-clients]')) { filter[e.target.name] = e.target.value; paging.n = PAGE; $('#clients-list').innerHTML = clientsList(store.data); } },
   actions: {
@@ -89,6 +100,7 @@ export default {
   forms: {
     'client-quick'(v, f) { quickSave(f); },
     async 'client-into'(v, f) {
+      if (v.into === 'newpair') { await makePair(f.dataset.id, v.title.trim()); return; }
       if (v.into === 'new') { await moveToNewOrg(f.dataset.id, v.title.trim()); return; }
       const c = byId(store.data.clients, f.dataset.id), to = byId(store.data.clients, v.into); if (!to) throw new Error('Выбери карточку'); if (clientKind(to) === 'org') { await moveToOrg(c.id, to.id); return; };
       if (!confirm(`Добавить «${c.name}» в «${to.name}»? Контакты и съёмки перейдут туда, отдельной карточки больше не будет.`)) return;

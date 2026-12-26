@@ -11,7 +11,7 @@ export function scriptsView(d, _, q) {
   const fit = (x) => !type || !x.typeId || x.typeId === type;
   return html`${head('Скрипты', topRight())}<div class="seg">${seg.map(([k, n]) => html`<a href="${url(k, type)}" class="${k === tab ? 'on' : ''}">${n}</a>`)}</div>
   <div class="chips scroll">${typeOptions(d, 'Все').map(([v, n]) => html`<a class="chip ${v === type ? 'on' : ''}" href="${url(tab, v)}">${n}</a>`)}</div>
-  ${tab === 'packs' ? html`<div class="list">${alive(d.packages).filter(fit).sort((a, b) => (a.order || 0) - (b.order || 0)).map((p) => html`<article class="card pack" style="--c:${typeColor(d, p.typeId)}"><b>${p.name}</b><span class="pct">${p.price ? `${p.price} ${st.currency}` : 'по запросу'}</span>
+  ${tab === 'packs' ? html`<a class="btn ghost" href="#/calc">Калькулятор скидки</a><div class="list">${alive(d.packages).filter(fit).sort((a, b) => (a.order || 0) - (b.order || 0)).map((p) => html`<article class="card pack" style="--c:${typeColor(d, p.typeId)}"><b>${p.name}</b><span class="pct">${p.price ? `${p.price} ${st.currency}` : 'по запросу'}</span>
       <span class="sub">${[(byId(d.types, p.typeId) || {}).name, p.hours && p.hours + ' ч'].filter(Boolean).join(' · ')}</span><p class="msg">${p.includes}</p>
       <details><summary>Скрипт пакета</summary><p class="msg">${fillScript(p.text || '', d, null, p).replace(/___/g, '…')}</p><button class="btn small ghost" data-act="copy">Скопировать</button></details>
       <div class="chips"><a class="chip" href="#/shoot/new?pack=${p.id}">Новая съёмка</a><a class="chip" href="#/package/${p.id}/edit">Изменить</a></div></article>`)}</div><a class="btn ghost" href="#/package/new?type=${type}">Добавить пакет</a>`

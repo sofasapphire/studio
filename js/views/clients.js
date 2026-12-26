@@ -17,7 +17,7 @@ export function clientView(d, id) {
   return html`${head(c.name, html`<a class="link" href="#/client/${id}/edit">Изменить</a>`, '#/clients')}
   <section class="panel"><div class="chips">${contacts(c).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div>
     <p class="sub">${[c.phone, c.source && 'Источник: ' + c.source, c.birthday && 'День рождения: ' + fmtDate(c.birthday)].filter(Boolean).join(' · ')}</p>${c.note ? html`<p class="msg">${c.note}</p>` : ''}</section>
-  <section class="panel"><div class="row"><h2>Лояльность</h2><b class="big">${l.percent}%</b></div><p class="sub">${word(l.count)}, оплачено ${paid} ${st.currency}. ${l.manual ? 'Скидка задана вручную.' : next ? `Скидка ${next.percent}% откроется после: ${word(next.from)}.` : 'Самый высокий уровень.'}</p></section>
+  <section class="panel"><div class="row"><h2>Лояльность</h2><b class="big">${l.percent}%</b></div><p class="sub">${word(l.count)}, оплачено ${paid} ${st.currency}. ${l.manual ? 'Скидка задана вручную.' : next ? `Скидка ${next.percent}% откроется после: ${word(next.from)}.` : 'Самый высокий уровень.'}</p><a class="link" href="#/calc?client=${id}">Посчитать скидку</a></section>
   <a class="btn" href="#/shoot/new?client=${id}">Новая съёмка</a>
   <h2>История</h2>${shoots.length ? html`<div class="list">${shoots.map((s) => shootCard(d, s))}</div>` : empty('Съёмок ещё не было.')}
   <h2>Написать</h2>${scriptsFor(d, 'loyalty').map((x) => scriptBlock(x.title, fillScript(x.text, d, { clientId: id })))}

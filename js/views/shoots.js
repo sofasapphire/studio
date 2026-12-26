@@ -36,7 +36,7 @@ export function shootView(d, id) {
   </section>
   <section class="panel"><div class="row"><h2>Оплата</h2><b class="big">${m.pct}%</b></div>
     <i class="bar"><i style="width:${m.pct}%"></i></i>
-    <dl><div><dt>Сумма${Number(s.discount) ? ` со скидкой ${s.discount}%` : ''}</dt><dd>${m.total} ${cur}</dd></div><div><dt>Оплачено</dt><dd>${m.paid} ${cur}</dd></div><div><dt>Осталось</dt><dd>${m.left} ${cur}</dd></div>
+    <dl><div><dt>Сумма${Number(s.discount) ? ` со скидкой ${Math.round(s.discount * 10) / 10}%` : ''}</dt><dd>${m.total} ${cur}</dd></div><div><dt>Оплачено</dt><dd>${m.paid} ${cur}</dd></div><div><dt>Осталось</dt><dd>${m.left} ${cur}</dd></div>
     ${(s.shares || []).map((x) => html`<div><dt>${x.who || 'Доля'}, ${x.percent}%</dt><dd>${Math.round(m.total * x.percent) / 100} ${cur}</dd></div>`)}
     ${m.shares ? html`<div><dt>Остаётся мне</dt><dd>${m.net} ${cur}</dd></div>` : ''}</dl>
     ${(s.payments || []).map((x) => html`<p class="row sub"><span>${fmtDate(x.date)}: ${x.amount} ${cur}</span><button class="link" data-act="unpay" data-id="${id}" data-pay="${x.id}">Убрать</button></p>`)}
@@ -63,6 +63,7 @@ export function shootForm(d, id, q) {
   const isNew = !s.id, st = settingsOf(d), c = byId(d.clients, s.clientId), p = byId(d.packages, s.packageId);
   if (isNew && p) Object.assign(s, { typeId: p.typeId, price: p.price, hours: p.hours });
   if (isNew && c) s.discount = loyaltyOf(d, c.id).percent || '';
+  if (isNew && q.get('price')) Object.assign(s, { price: q.get('price'), discount: q.get('discount') === '0' ? '' : q.get('discount') });
   const share = (s.shares || [])[0] || {}, share2 = (s.shares || [])[1] || {};
   return html`${head(isNew ? 'Новая съёмка' : 'Изменить съёмку', '', isNew ? '#/calendar' : `#/shoot/${id}`)}
   <form data-form="shoot" data-id="${s.id || ''}" class="panel">
@@ -72,7 +73,7 @@ export function shootForm(d, id, q) {
     ${select('Вид съёмки', 'typeId', s.typeId, [['', 'Выбрать'], ...typesOf(d).map((t) => [t.id, t.name])])}
     ${select('Пакет', 'packageId', s.packageId, [['', 'Без пакета'], ...alive(d.packages).map((x) => [x.id, `${x.name}${x.price ? `, ${x.price} ${st.currency}` : ''}`])])}
     ${field('Место', 'place', s.place)}
-    <details ${isNew ? '' : 'open'}><summary>Цена и остальное</summary>
+    <details ${isNew && !q.get('price') ? '' : 'open'}><summary>Цена и остальное</summary>
       <div class="two">${field(`Цена, ${st.currency}`, 'price', s.price, { type: 'number', mode: 'decimal', min: 0 })}${field('Часов', 'hours', s.hours, { type: 'number', mode: 'decimal', min: 0 })}</div>
       ${field('Скидка, %', 'discount', s.discount, { type: 'number', mode: 'decimal', min: 0 })}
       ${field('Отдать фото до', 'deadline', s.deadline, { type: 'date' })}<p class="hint">Если пусто, срок: ${st.deliveryDays} ${plural(st.deliveryDays, 'день', 'дня', 'дней')} после съёмки.</p>

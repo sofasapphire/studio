@@ -7,6 +7,7 @@ import { calendarView } from './views/calendar.js';
 import { listView, shootView, shootForm } from './views/shoots.js';
 import { clientsView, clientView, clientForm } from './views/clients.js';
 import { scriptsView, packageForm, scriptForm } from './views/scripts.js';
+import { calcView, calcUpdate, calcLink } from './views/calc.js';
 import { settingsView } from './views/settings.js';
 
 const main = $('#main'), nav = $('#nav');
@@ -22,7 +23,7 @@ function route() {
   if (a === 'client') return id === 'new' || mode === 'edit' ? clientForm(d, id) : clientView(d, id);
   if (a === 'package') return packageForm(d, id, q);
   if (a === 'script') return scriptForm(d, id, q);
-  return ({ calendar: calendarView, shoots: listView, clients: clientsView, scripts: scriptsView, settings: settingsView }[a] || todayView)(d, id, q);
+  return ({ calendar: calendarView, shoots: listView, clients: clientsView, scripts: scriptsView, calc: calcView, settings: settingsView }[a] || todayView)(d, id, q);
 }
 function render() {
   const same = lastHash === location.hash, y = scrollY; lastHash = location.hash; dirtyForm = false;
@@ -30,9 +31,10 @@ function render() {
   if (!store.data && location.hash === '#/forgot') { main.innerHTML = forgotView(vault); return; }
   if (!store.data) { main.innerHTML = vault ? unlockView() : setupView(location.hash.includes('/code')); return; }
   main.innerHTML = route();
-  const a = location.hash.replace(/^#\//, '').split(/[/?]/)[0] || 'today', tab = { shoots: 'calendar', shoot: location.hash.includes('new') ? 'shoot/new' : 'calendar', client: 'clients', package: 'scripts', script: 'scripts' }[a] || a;
+  const a = location.hash.replace(/^#\//, '').split(/[/?]/)[0] || 'today', tab = { shoots: 'calendar', shoot: location.hash.includes('new') ? 'shoot/new' : 'calendar', client: 'clients', package: 'scripts', script: 'scripts', calc: 'scripts' }[a] || a;
   nav.querySelectorAll('a').forEach((x) => (x.dataset.nav === tab ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current')));
   showSync(); const f = $('[data-form=shoot]'); if (f) hints(f);
+  const k = $('[data-form=calc]'); if (k) calcUpdate(k, store.data, '');
   scrollTo(0, same ? y : 0);
 }
 function showSync() {
@@ -105,6 +107,7 @@ const forms = {
     render();
   },
   async comment(v, f) { const s = byId(store.data.shoots, f.dataset.id); await store.save('shoots', { id: s.id, comments: [...(s.comments || []), { id: store.uid(), date: todayISO(), text: v.text.trim() }] }); render(); },
+  async calc(v, f) { go(calcLink(f)); },
   async task(v) { await store.save('tasks', v); render(); toast('Добавлено'); },
   async package(v, f) { await store.save('packages', { ...(f.dataset.id && { id: f.dataset.id }), ...v, price: num(v.price), hours: num(v.hours) }); go('#/scripts'); },
   async script(v, f) { await store.save('scripts', { ...(f.dataset.id && { id: f.dataset.id }), ...v }); go('#/scripts?t=texts'); },
@@ -140,6 +143,7 @@ document.addEventListener('input', (e) => {
   const f = e.target.form, n = e.target.name;
   if (e.target.matches('[data-filter]')) { const q = e.target.value.trim().toLowerCase(); document.querySelectorAll('[data-find]').forEach((x) => { x.hidden = !x.dataset.find.includes(q); }); return; }
   if (!f) return; dirtyForm = true;
+  if (f.dataset.form === 'calc') { calcUpdate(f, store.data, n); return; }
   if (f.dataset.form !== 'shoot') return;
   const l = hints(f);
   if (n === 'client' && !f.dataset.id) f.discount.value = l && l.percent ? l.percent : '';

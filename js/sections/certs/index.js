@@ -3,11 +3,18 @@ import * as store from '../../core/store.js';
 import { toast } from '../../core/ui.js';
 import { go, render } from '../../core/router.js';
 import { resolveClient, findClient } from '../../core/people.js';
-import { byId, todayISO, num } from '../../rules/index.js';
+import { byId, todayISO, num, certUntil } from '../../rules/index.js';
 import { certsView, certForm } from './view.js';
 export default {
   routes: { certs: certsView, cert: certForm }, nav: { cert: 'certs' },
-  input(e, f) { if (f && f.dataset.form === 'cert' && e.target.name === 'packageId') { const p = byId(store.data.packages, f.packageId.value); if (p && num(p.price)) f.amount.value = p.price; if (p && p.typeId) f.typeId.value = p.typeId; } },
+  input(e, f) {
+    // Дата покупки сдвигает срок, пока его не поправили вручную.
+    if (f && f.dataset.form === 'cert' && e.target.name === 'soldOn' && f.soldOn.value) {
+      if (f.validUntil.value === certUntil(f.dataset.sold || f.soldOn.defaultValue)) f.validUntil.value = certUntil(f.soldOn.value);
+      f.dataset.sold = f.soldOn.value;
+    }
+    if (f && f.dataset.form === 'cert' && e.target.name === 'packageId') { const p = byId(store.data.packages, f.packageId.value); if (p && num(p.price)) f.amount.value = p.price; if (p && p.typeId) f.typeId.value = p.typeId; }
+  },
   actions: {
     async 'cert-used'(b) { await store.save('certs', { id: b.dataset.id, usedOn: todayISO() }); go(`#/cert/${b.dataset.id}`); },
     async 'cert-mark'(b) { await store.save('certs', { id: b.dataset.id, [b.dataset.field]: todayISO() }); render(); },

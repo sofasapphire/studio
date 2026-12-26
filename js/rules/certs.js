@@ -5,6 +5,12 @@ import { num, moneyOf } from './money.js';
 import { atLeast } from './stages.js';
 import { daysBetween } from './dates.js';
 export const CERT_WARN = 30; // за сколько дней до конца срока напоминать
+// Сертификат действует полгода с даты покупки: то же число через шесть месяцев, а если его нет, последний день месяца.
+export function certUntil(iso) {
+  if (!iso) return '';
+  const [y, m, day] = iso.split('-').map(Number), n = y * 12 + m - 1 + 6, Y = Math.floor(n / 12), M = n % 12 + 1, last = new Date(Date.UTC(2000 + Y % 400, M, 0)).getUTCDate();
+  return `${String(Y).padStart(4, '0')}-${String(M).padStart(2, '0')}-${String(Math.min(day, last)).padStart(2, '0')}`;
+}
 export const certState = (c, today) => (c.usedOn ? 'used' : c.validUntil && c.validUntil < today ? 'expired' : 'active');
 export const CERT_STATES = { active: 'Не использован', used: 'Использован', expired: 'Срок вышел' };
 export const certShoot = (d, c) => { const s = c.shootId && byId(d.shoots, c.shootId); return s && !s.deleted ? s : null; };

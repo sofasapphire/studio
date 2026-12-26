@@ -1,6 +1,7 @@
 // Контент-план: месяц, публикация, форма.
 import { html, head, field, select, empty, icon, tabs } from '../../core/ui.js';
 import { alive, byId, todayISO, fmtDate, addDays, formatName, stepsFor, FORMATS, STATS, CONTENT_COLOR, FORMAT_COLORS, READY, readyOf, duePill } from '../../rules/index.js';
+import { chatBox } from '../../core/chat.js';
 import { topRight } from '../today/view.js';
 const cap = (s) => s[0].toUpperCase() + s.slice(1), n = (v) => Number(v).toLocaleString('ru-RU');
 const shift = (m, k) => { const x = Number(m.slice(0, 4)) * 12 + Number(m.slice(5, 7)) - 1 + k; return `${Math.floor(x / 12)}-${String((x % 12) + 1).padStart(2, '0')}`; };
@@ -45,7 +46,7 @@ export function postView(d, id) {
   <div class="pcard"><aside><section class="panel" style="--c:${FORMAT_COLORS[p.format] || FORMAT_COLORS.post}"><p class="tfoot">${badge(p)}${pill({ date: p.date, time: p.time, done: out }, today)}</p><p class="date">${p.date ? fmtDate(p.date, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Идея без даты'}</p>
     <h2>${status(p)}</h2>${progress(p)}${stepTicks(p, today)}<button class="btn ${out ? 'ghost' : ''}" data-act="content-done" data-id="${id}" data-step="">${out ? `${look ? 'Готово' : 'Опубликовано'} ${fmtDate(p.publishedOn)}. Вернуть в план` : look ? 'Всё готово' : 'Опубликовано'}</button></section>
   ${out && !look ? html`<form data-form="content-stats" data-id="${id}" class="panel"><h2>Результат</h2><p class="hint">Цифры из статистики Instagram. Лучше вписать через неделю после выхода.</p><div class="two">${STATS.map(([k, name]) => field(name, k, st[k], { type: 'number', mode: 'numeric', min: 0 }))}</div><button class="btn small">Сохранить</button></form>` : ''}</aside>
-  <div>${main.length ? main : empty('Текста и сценария пока нет.', html`<a class="btn small" href="#/post/${id}/edit">Написать</a>`)}</div></div>`;
+  <div class="pmain">${main.length ? main : empty('Текста и сценария пока нет.', html`<a class="btn small" href="#/post/${id}/edit">Написать</a>`)}${chatBox(`content:${id}/`, p.comments, (x) => ((p.steps || []).find((s) => s.id === x.step) || {}).title)}</div></div>`;
 }
 export function postForm(d, id, q) {
   const p = byId(d.content, id) || { format: 'post', date: q.get('date') || '' }, steps = p.id ? p.steps || [] : stepsFor(p.format);

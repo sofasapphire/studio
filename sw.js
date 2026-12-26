@@ -1,9 +1,9 @@
 // Работа без интернета: сначала свежая версия из сети, если её нет за 3 секунды, берём сохранённую.
-const NAME = 'studio-shell-19';
+const NAME = 'studio-shell-20';
 const list = (dir, names, ext = 'js') => names.split(' ').map((n) => `${dir}/${n}.${ext}`);
 const FILES = ['./', 'manifest.webmanifest', 'js/app.js', ...list('icons', 'icon-180 icon-192 icon-512', 'png'), ...list('css', 'base blocks nav sections screens', 'css'),
   ...list('fonts', 'cormorant-cyrillic cormorant-latin jost-cyrillic jost-latin', 'woff2'),
-  ...list('js/core', 'crypto github nav people router store theme ui'),
+  ...list('js/core', 'crypto github nav chat people router store theme ui'),
   ...list('js/rules', 'about agenda board certs content dates digest dups finance index loyalty merge money orgs promos records reminders scripts settings stages tasks'),
   ...'board calc calendar certs clients content dups finance lock orgs price promos reviews scripts settings shoots today'.split(' ').flatMap((s) => list(`js/sections/${s}`, 'index view')), 'js/sections/today/camera.js', 'js/sections/clients/card.js'];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))); });

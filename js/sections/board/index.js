@@ -1,6 +1,7 @@
 // Задачи по образцу Битрикс24: список, канбан, сроки и карточка задачи. Съёмки — канбан по этапам.
 import * as store from '../../core/store.js';
 import { $, html, toast } from '../../core/ui.js';
+import { chatForm } from '../../core/chat.js';
 import { go, render } from '../../core/router.js';
 import { resolveClient } from '../../core/people.js';
 import { byId, columnsOf, columnOf, dueDate, norm, todayISO } from '../../rules/index.js';
@@ -38,6 +39,11 @@ function cardSave(f, withClient) {
 const flush = async () => { if (waiting) await waiting.run(); };
 document.addEventListener('change', (e) => { const f = e.target.form; if (f && f.dataset.form === 'task-quick') { cardSave(f, e.target.name === 'client'); flush(); } });
 const task = (id) => byId(store.data.tasks, id);
+// Где лежат комментарии карточки: см. core/chat.js.
+function talkOf(key) {
+  const [id, step] = key.replace(/^(content|shoot):/, '').split('/'), col = key.startsWith('content:') ? 'content' : key.startsWith('shoot:') ? 'shoots' : 'tasks';
+  return { col, rec: byId(store.data[col], id), step };
+}
 async function saveOrder(cols) { for (const [i, c] of cols.entries()) await store.save('columns', { id: c.id, name: c.name, done: !!c.done, order: i + 1 }); }
 // Доска или список: последний выбор запоминается на устройстве.
 function viewOf(q) { const v = q.get('v'); if (v) localStorage.setItem('boardView', v); return (v || localStorage.getItem('boardView')) && ['list', 'due'].includes(v || localStorage.getItem('boardView')) ? v || localStorage.getItem('boardView') : 'board'; }
@@ -62,7 +68,8 @@ export default {
     async 'task-hot'(b) { await flush(); await store.save('tasks', { id: b.dataset.id, hot: !task(b.dataset.id).hot }); render(); },
     async 'task-stage'(b) { await flush(); const to = b.dataset.to; await store.save('tasks', { id: b.dataset.id, ...(to === 'done' ? { done: true } : to === 'open' ? { done: false } : { done: false, columnId: to }) }); render(); toast({ done: 'Задача завершена', open: 'Задача снова в работе' }[to] || 'Задача начата'); },
     async 'check-del'(b) { await flush(); await store.save('tasks', { id: b.dataset.id, checks: task(b.dataset.id).checks.filter((x) => x.id !== b.dataset.checkId) }); render(); },
-    async 'talk-del'(b) { if (!confirm('Удалить комментарий?')) return; await flush(); await store.save('tasks', { id: b.dataset.id, comments: task(b.dataset.id).comments.filter((x) => x.id !== b.dataset.com) }); render(); },
+    'talk-open'(b) { b.outerHTML = html`${chatForm(b.dataset.id)}`; const f = [...document.querySelectorAll('[data-form=task-talk]')].find((x) => x.dataset.id === b.dataset.id); f.text.focus(); },
+    async 'talk-del'(b) { if (!confirm('Удалить комментарий?')) return; await flush(); const { col, rec } = talkOf(b.dataset.id); await store.save(col, { id: rec.id, comments: rec.comments.filter((x) => x.id !== b.dataset.com) }); render(); },
     async 'task-done'(b) { const t = byId(store.data.tasks, b.dataset.id); await store.save('tasks', { id: t.id, done: !t.done }); render(); },
     async 'column-move'(b) { const cols = columnsOf(store.data), i = cols.findIndex((c) => c.id === b.dataset.id), [c] = cols.splice(i, 1); cols.splice(i + Number(b.dataset.by), 0, c); await saveOrder(cols); render(); },
     async 'column-del'(b) { if (columnsOf(store.data).length < 3) { toast('Нужна хотя бы одна обычная колонка'); return; } if (confirm('Удалить колонку? Карточки останутся.')) { await store.remove('columns', b.dataset.id); render(); } },
@@ -80,7 +87,10 @@ export default {
     },
     'task-quick'(v, f) { cardSave(f, true); return flush(); },
     async 'check-add'(v, f) { await flush(); const t = task(f.dataset.id); await store.save('tasks', { id: t.id, checks: [...(t.checks || []), { id: store.uid(), text: v.text.trim(), done: false }] }); render(); $('[data-form=check-add] input').focus(); },
-    async 'task-talk'(v, f) { await flush(); const t = task(f.dataset.id); await store.save('tasks', { id: t.id, comments: [...(t.comments || []), { id: store.uid(), date: todayISO(), time: new Date().toTimeString().slice(0, 5), text: v.text.trim() }] }); render(); },
+    async 'task-talk'(v, f) {
+      const text = v.text.trim(); if (!text) return; await flush(); const { col, rec, step } = talkOf(f.dataset.id);
+      await store.save(col, { id: rec.id, comments: [...(rec.comments || []), { id: store.uid(), date: todayISO(), time: new Date().toTimeString().slice(0, 5), text, ...(step && { step }) }] }); render(); toast('Комментарий сохранён');
+    },
     async columns(v) {
       const cols = columnsOf(store.data).map((c) => ({ ...c, name: v['name:' + c.id].trim() || c.name })); await saveOrder(cols);
       if (v.newName.trim()) await store.save('columns', { name: v.newName.trim(), order: cols.length + 0.5 - (cols.at(-1).done ? 1 : 0) }); render(); toast('Сохранено');

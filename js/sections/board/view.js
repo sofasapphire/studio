@@ -1,6 +1,7 @@
 import { tabs, html, head, field, select, empty, icon, HUES } from '../../core/ui.js';
 import { clientField, clientName, peopleList } from '../../core/people.js';
 import { KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, columnsOf, boardCards, columnOf, dueOf, dueColumns, duePill, norm, CONTENT_COLOR, STAGES, todayISO, fmtDate, settingsOf, deadlineOf, atLeast, SHOOT_COLOR } from '../../rules/index.js';
+import { chatBox, chatOpen } from '../../core/chat.js';
 import { topRight } from '../today/view.js';
 const dur = (m) => (m < 60 ? `${m} мин` : `${String(m / 60).replace('.', ',')} ч`);
 // Перенос пальцем на телефоне неудобен, поэтому там под карточкой список колонок.
@@ -26,13 +27,13 @@ export const pill = (t, today) => { const [text, cls] = duePill(t, today); retur
 const extras = (t) => html`${t.checks && t.checks.length ? html`<span>${icon('check')}${t.checks.filter((x) => x.done).length}/${t.checks.length}</span>` : ''}${t.talk ? html`<span>${icon('chat')}${t.talk}</span>` : ''}${t.mins ? html`<span>${dur(t.mins)}</span>` : ''}`;
 const fire = (t) => (t.hot ? html`<span class="hot" title="Важно">${icon('fire')}</span>` : '');
 const taskTile = (d, t, today, act, col, options) => html`<article class="card kind ${t.done ? 'is-done' : ''}" draggable="true" data-card="${t.id}" data-text="${norm(`${t.title} ${t.about || ''} ${clientName(d, t.clientId) || ''}`)}" style="--c:${color(d, t.kind)}"><a class="whole" href="${t.href}"><b>${t.title}</b>${fire(t)}</a>
-  ${t.about ? html`<p class="sub">${t.about}</p>` : ''}${t.clientId ? html`<p class="sub">${clientName(d, t.clientId)}</p>` : ''}${t.kind === 'work' ? '' : html`<p class="tags"><i>${label(t.kind)}</i></p>`}<p class="tfoot">${pill(t, today)}${extras(t)}</p>${mover(t.id, act, col, options)}</article>`;
+  ${t.about ? html`<p class="sub">${t.about}</p>` : ''}${t.clientId ? html`<p class="sub">${clientName(d, t.clientId)}</p>` : ''}${t.kind === 'work' ? '' : html`<p class="tags"><i>${label(t.kind)}</i></p>`}<p class="tfoot">${pill(t, today)}${extras(t)}</p>${chatOpen(t.id)}${mover(t.id, act, col, options)}</article>`;
 function taskList(d, cards, cols, today) {
   if (!cards.length) return empty('Здесь пока пусто.');
   const rows = [...cards.filter((c) => !c.done), ...last(cards.filter((c) => c.done), true).slice(0, 10)];
   return html`<div class="tlist" role="table"><div class="trow thead" role="row"><span></span><span>Название</span><span>Крайний срок</span><span>Клиент</span><span>Вид</span><span>Стадия</span></div>${rows.map((t) => html`<div class="trow ${t.done ? 'is-done' : ''}" role="row" data-text="${norm(`${t.title} ${t.about || ''} ${clientName(d, t.clientId) || ''}`)}">
     <button class="check" data-act="card-done" data-id="${t.id}" aria-pressed="${t.done}" aria-label="${t.done ? 'Вернуть в работу' : 'Завершить'}: ${t.title}"></button>
-    <span class="tname"><a class="whole" href="${t.href}"><b>${t.title}</b>${fire(t)}</a>${t.about ? html`<small>${t.about}</small>` : ''}<span class="tfoot">${extras(t)}</span></span>
+    <span class="tname"><a class="whole" href="${t.href}"><b>${t.title}</b>${fire(t)}</a>${t.about ? html`<small>${t.about}</small>` : ''}<span class="tfoot">${extras(t)}</span>${chatOpen(t.id)}</span>
     <span>${pill(t, today)}</span><span class="tcl">${clientName(d, t.clientId) || ''}</span><span class="tk"><i style="background:${color(d, t.kind)}"></i>${label(t.kind)}</span><span class="tst">${(byId(cols, t.col) || {}).name}</span></div>`)}</div>`;
 }
 function shootColumns(d, today) {
@@ -40,7 +41,7 @@ function shootColumns(d, today) {
   return STAGES.filter((x) => x.id !== 'done').map((x, i) => column({ id: x.id, act: 'stage', name: x.name, hue: HUES[i % HUES.length], cards: open.filter((s) => (s.stage || 'lead') === x.id).map((s) => {
     const due = atLeast(s, 'shot') && !atLeast(s, 'delivered') ? deadlineOf(s, st) : '', name = clientName(d, s.clientId) || 'Без клиента';
     return html`<article class="card kind" draggable="true" data-card="${s.id}" data-text="${norm(name)}" style="--c:${SHOOT_COLOR}"><a class="whole" href="#/shoot/${s.id}"><b>${name}</b></a><p class="sub">Съёмка: ${s.date ? fmtDate(s.date) : 'без даты'}</p>
-      ${due ? html`<p class="tfoot">Отдать ${pill({ date: due }, today)}</p>` : ''}${mover(s.id, 'stage', x.id, options)}</article>`;
+      ${due ? html`<p class="tfoot">Отдать ${pill({ date: due }, today)}</p>` : ''}${(s.comments || []).length ? html`<p class="tfoot">${extras({ talk: s.comments.length })}</p>` : ''}${chatOpen(`shoot:${s.id}`)}${mover(s.id, 'stage', x.id, options)}</article>`;
   }) }));
 }
 const shootOptions = (d, id) => [['', 'Не связано'], ...alive(d.shoots).filter((s) => s.id === id || (!s.cancelled && s.stage !== 'done')).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).map((s) => [s.id, `${clientName(d, s.clientId) || 'Без клиента'}${s.date ? ', ' + fmtDate(s.date) : ''}`])];
@@ -59,8 +60,7 @@ export function taskCard(d, id) {
       ${checks.map((x) => html`<div class="citem ${x.done ? 'is-done' : ''}"><label class="tick"><input type="checkbox" data-check="${x.id}" data-id="${id}" ${x.done ? 'checked' : ''}><b>${x.text}</b></label><button type="button" class="ib" data-act="check-del" data-id="${id}" data-check-id="${x.id}" aria-label="Удалить пункт: ${x.text}">×</button></div>`)}
       <form data-form="check-add" data-id="${id}" class="inline"><input name="text" required placeholder="Добавить пункт" aria-label="Добавить пункт" autocomplete="off"><button class="btn small ghost">Добавить</button></form></section>
     <div class="tactions">${t.done ? html`<button class="btn" data-act="task-stage" data-id="${id}" data-to="open">Возобновить</button>` : html`${doing && col !== doing.id ? html`<button class="btn" data-act="task-stage" data-id="${id}" data-to="${doing.id}">Начать</button>` : ''}<button class="btn ${doing && col !== doing.id ? 'ghost' : ''}" data-act="task-stage" data-id="${id}" data-to="done">Завершить</button>`}</div></div>
-  <section class="tchat"><h2>Комментарии</h2><div class="tmsgs">${(t.comments || []).length ? t.comments.map((x) => html`<div class="bubble"><p class="msg">${x.text}</p><small>${fmtDate(x.date, { day: 'numeric', month: 'short' })}${x.time ? `, ${x.time}` : ''}<button type="button" class="link" data-act="talk-del" data-id="${id}" data-com="${x.id}">Удалить</button></small></div>`) : html`<p class="sub">Здесь можно записывать детали и договорённости по задаче.</p>`}</div>
-    <form data-form="task-talk" data-id="${id}" class="inline"><textarea name="text" rows="1" required placeholder="Написать комментарий" aria-label="Комментарий"></textarea><button class="btn small">Отправить</button></form></section></div>`;
+  ${chatBox(id, t.comments)}</div>`;
 }
 export function taskForm(d, q) {
   const t = { kind: q.get('kind') || (q.has('promise') ? 'promise' : 'work'), time: q.get('time') || '', shootId: q.get('shoot') || '', clientId: q.get('client') || (byId(d.shoots, q.get('shoot')) || {}).clientId, date: q.get('date') || '' }, cols = columnsOf(d);

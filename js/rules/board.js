@@ -19,7 +19,7 @@ export const AHEAD = 14;
 export function boardCards(d, cols, tab, today) {
   const tasks = tab === 'content' ? [] : alive(d.tasks).filter((t) => tab === 'all' || (kindOf(t) === 'personal') === (tab === 'personal')).map((t) => ({ id: t.id, title: t.title, date: t.date, time: t.time, mins: Number(t.mins) || 0, hot: !!t.hot, checks: t.checks || [], talk: (t.comments || []).length, clientId: t.clientId, kind: kindOf(t), done: !!t.done, col: columnOf(t, cols), href: `#/task/${t.id}` }));
   const content = tab === 'personal' ? [] : contentItems(d).filter((x) => tab === 'content' || (x.date <= addDays(today, AHEAD) && (!x.done || x.date >= addDays(today, -AHEAD)))).map((x) => ({
-    id: `content:${x.post.id}/${x.step ? x.step.id : ''}`, title: x.step ? x.step.title : x.post.format === 'profile' ? 'Всё готово' : 'Опубликовать', about: `${formatName(x.post.format)}: ${x.post.title}`, date: x.date, time: x.time || '', kind: 'content', done: x.done, col: columnOf({ done: x.done, columnId: (x.step || x.post).columnId }, cols), href: `#/post/${x.post.id}` }));
+    id: `content:${x.post.id}/${x.step ? x.step.id : ''}`, title: x.step ? x.step.title : x.post.format === 'profile' ? 'Всё готово' : 'Опубликовать', about: `${formatName(x.post.format)}: ${x.post.title}`, date: x.date, time: x.time || '', kind: 'content', talk: (x.post.comments || []).filter((c) => (c.step || '') === (x.step ? x.step.id : '')).length, done: x.done, col: columnOf({ done: x.done, columnId: (x.step || x.post).columnId }, cols), href: `#/post/${x.post.id}` }));
   return [...tasks, ...content].sort((a, b) => ((a.date || '9999') + (a.time || '') < (b.date || '9999') + (b.time || '') ? -1 : 1));
 }
 // Режим «Сроки»: колонка зависит от срока, перенос карточки меняет срок.

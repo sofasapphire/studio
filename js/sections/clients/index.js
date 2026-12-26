@@ -32,6 +32,21 @@ async function addInto(intoId, c) {
   await store.save('clients', { id: to.id, people: [...people, { id: store.uid(), name: c.name, phone: c.phone || '', nick: c.telegram || '', instagram: c.instagram || '', birthday: c.birthday || '' }], ...(c.referredBy && !to.referredBy && c.referredBy !== to.id && { referredBy: c.referredBy, source: 'Рекомендация' }), ...(extra && { note: [to.note, `${c.name}: ${extra}`].filter(Boolean).join('\n') }) });
   return to;
 }
+// Всё, что было связано с карточкой, переходит к другой, а сама карточка убирается.
+async function moveAll(c, to) {
+  for (const s of store.data.shoots.filter((x) => !x.deleted && x.clientId === c.id)) await store.save('shoots', { id: s.id, clientId: to.id, who: s.who || c.name });
+  if (to.referredBy === c.id) await store.save('clients', { id: to.id, referredBy: '' });
+  await relink(['tasks'], 'clientId', c.id, to.id); await relink(['clients'], 'referredBy', c.id, to.id); await relink(['certs'], 'buyerId', c.id, to.id); await relink(['certs'], 'recipientId', c.id, to.id); await store.remove('clients', c.id); go(`#/client/${to.id}`);
+}
+// Съёмки переходят к организации. Человеком в ней карточка не становится: ответственный один. Контакты и заметки дописываются в заметки организации.
+async function moveToOrg(id, orgId) {
+  const c = byId(store.data.clients, id), to = byId(store.data.clients, orgId); if (!to) throw new Error('Выбери организацию');
+  const n = store.data.shoots.filter((x) => !x.deleted && x.clientId === id).length;
+  if (!confirm(`Отнести «${c.name}» к организации «${to.name}»? Съёмок перейдёт: ${n}. Отдельной карточки больше не будет, имя останется в съёмках.`)) return false;
+  const who = (p) => [p.phone, p.telegram || p.nick, p.instagram, p.birthday && `день рождения ${p.birthday.split('-').reverse().join('.')}`], extra = [c.about, ...who(c), ...(c.people || []).map((p) => [p.name, ...who(p)].filter(Boolean).join(' ')), c.terms, c.note, c.source && `откуда: ${c.source}`].filter(Boolean).join('; ');
+  if (extra) await store.save('clients', { id: to.id, note: [to.note, `${c.name}: ${extra}`].filter(Boolean).join('\n') });
+  await moveAll(c, to); return true;
+}
 export default {
   routes: { clients: clientsView, client: (d, id, q, mode) => (id === 'new' || mode === 'edit' ? clientForm(d, id, q) : clientCard(d, id)) },
   nav: { client: 'clients' },
@@ -57,19 +72,18 @@ export default {
   forms: {
     'client-quick'(v, f) { quickSave(f); },
     async 'client-into'(v, f) {
-      const c = byId(store.data.clients, f.dataset.id), to = byId(store.data.clients, v.into); if (!to) throw new Error('Выбери пару или организацию');
+      const c = byId(store.data.clients, f.dataset.id), to = byId(store.data.clients, v.into); if (!to) throw new Error('Выбери пару');
       if (!confirm(`Добавить «${c.name}» в «${to.name}»? Контакты и съёмки перейдут туда, отдельной карточки больше не будет.`)) return;
-      await addInto(to.id, c);
-      for (const s of store.data.shoots.filter((x) => !x.deleted && x.clientId === c.id)) await store.save('shoots', { id: s.id, clientId: to.id, who: s.who || c.name });
-      await relink(['tasks'], 'clientId', c.id, to.id); await relink(['clients'], 'referredBy', c.id, to.id); await relink(['certs'], 'buyerId', c.id, to.id); await relink(['certs'], 'recipientId', c.id, to.id); await store.remove('clients', c.id); go(`#/client/${to.id}`);
+      await addInto(to.id, c); await moveAll(c, to);
     },
+    async 'client-org'(v, f) { await moveToOrg(f.dataset.id, v.org); },
     async client(v, f) {
       const old = byId(store.data.clients, f.dataset.id) || {}, ref = isReferral(v.source) ? findReferrer(store.data, v.referrer, f.dataset.id, old.referredBy) : { id: '' }; if (ref.error) throw new Error(`Кто посоветовал: ${ref.error}`);
       if (!f.dataset.id && v.kind === 'person' && v.into) { const to = await addInto(v.into, { ...v, referredBy: ref.id, name: v.name.trim(), telegram: nick(v.telegram), instagram: nick(v.instagram) }); go(`#/client/${to.id}`); return; }
       const before = old.people || [];
       const r = Object.fromEntries(['kind', 'name', 'about', 'phone', 'source', 'birthday', 'note', 'terms'].map((k) => [k, (v[k] || '').trim()]));
       const people = v.kind === 'person' ? [] : [0, 1, 2, 3, 4].filter((i) => (v['pname' + i] || '').trim()).map((i) => ({ ...before.find((p) => p.id === v['pid' + i]), id: v['pid' + i] || store.uid(), name: v['pname' + i].trim(), phone: v['pphone' + i], nick: nick(v['pnick' + i]), birthday: v['pbirthday' + i] }));
-      const s = await store.save('clients', { ...(f.dataset.id && { id: f.dataset.id }), ...r, referredBy: ref.id, people, everyDays: Number(v.everyDays) || '', noPromo: !v.promo, discount: v.discount === '' ? '' : Number(v.discount), telegram: nick(v.telegram), instagram: nick(v.instagram) }); go(`#/client/${s.id}`);
+      const s = await store.save('clients', { ...(f.dataset.id && { id: f.dataset.id }), ...r, referredBy: ref.id, people, everyDays: Number(v.everyDays) || '', noPromo: !v.promo, discount: v.discount === '' ? '' : Number(v.discount), telegram: nick(v.telegram), instagram: nick(v.instagram) }); if (v.org && await moveToOrg(s.id, v.org)) return; go(`#/client/${s.id}`);
     },
   },
 };

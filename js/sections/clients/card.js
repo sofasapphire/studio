@@ -2,7 +2,7 @@
 import { html, head, empty, contacts } from '../../core/ui.js';
 import { alive, byId, settingsOf, todayISO, fmtDate, days, daysBetween, nextBirthday, plural, loyaltyOf, moneyOf, ownPaid, clientKind, clientTypes, shootNote, recipientOf, certState, CERT_STATES, atLeast, stageOf, promosOf, fillPromo, scriptsFor, fillScript, SHOOT_COLOR, isReferral, referralsOf } from '../../rules/index.js';
 import { scriptBlock } from '../shoots/view.js';
-import { sourceSelect, groupSelect } from './view.js';
+import { sourceSelect, pairSelect, orgSelect } from './view.js';
 import { clientName, peopleList } from '../../core/people.js';
 import { orgBlock } from '../orgs/view.js';
 const cash = (v) => Math.round(v).toLocaleString('ru-RU'), short = (iso) => (iso ? iso.split('-').reverse().join('.') : '—');
@@ -24,6 +24,8 @@ function contactPanel(d, c) {
     <div class="for-ref"><label class="crow"><span>Кто посоветовал</span><input name="referrer" value="${clientName(d, c.referredBy)}" list="people" placeholder="Имя из картотеки" autocomplete="off"></label>${peopleList(d)}<div class="acts" data-referrer>${refLink(d, c.referredBy)}</div></div>
     ${area('Описание', 'about', c.about, 'Чем запомнился клиент', 2)}${area('Заметки', 'note', c.note, 'Пожелания, детали, что учесть', 3)}</form>`;
 }
+// Карточка, которая на деле относится к организации: все её съёмки переходят туда.
+const intoOrg = (d, c) => (orgSelect(d, c.id, '') ? html`<form data-form="client-org" data-id="${c.id}" class="panel"><h2>Отнести к организации</h2><p class="hint">Все съёмки этой карточки перейдут в организацию.</p><div class="inline">${orgSelect(d, c.id, 'Выбрать организацию')}<button class="btn small ghost">Перенести</button></div></form>` : '');
 function peoplePanels(c, org) {
   // У организации поля ответственного видны сразу; человек появится в данных, как только вписано имя.
   const own = c.people || [], people = org && !own.length ? [{ id: `${c.id}-main` }] : own;
@@ -32,7 +34,7 @@ function peoplePanels(c, org) {
   ${people.length < MAX_PEOPLE && !org ? html`<button class="btn small ghost" data-act="person-add" data-id="${c.id}">Добавить человека: пара, семья</button>` : ''}`;
 }
 const history = (d, shoots, cur) => (shoots.length ? shoots.map((s) => { const m = moneyOf(s), blank = s.price === '' || s.price == null;
-  return html`<a class="line" href="#/shoot/${s.id}" style="--c:${SHOOT_COLOR}"><time>${s.date ? fmtDate(s.date, { day: 'numeric', month: 'short' }) : 'Без даты'}<small>${s.date ? s.date.slice(0, 4) : ''}</small></time><span><b class="kindline"><i></i>${(byId(d.types, s.typeId) || { name: 'Вид не указан' }).name}</b><small>${[shootNote(s), s.place, s.cancelled ? 'Отменена' : atLeast(s, 'done') ? '' : stageOf(s).name, !blank && !s.cancelled && m.left ? `осталось оплатить ${cash(m.left)} ${cur}` : ''].filter(Boolean).join(' · ')}</small></span><em>${blank ? 'без суммы' : `${cash(m.total)} ${cur}`}</em></a>`; }) : empty('Съёмок ещё не было.'));
+  return html`<a class="line" href="#/shoot/${s.id}" style="--c:${SHOOT_COLOR}"><time>${s.date ? fmtDate(s.date, { day: 'numeric', month: 'short' }) : 'Без даты'}<small>${s.date ? s.date.slice(0, 4) : ''}</small></time><span><b class="kindline"><i></i>${(byId(d.types, s.typeId) || { name: 'Вид не указан' }).name}</b><small>${[s.who, shootNote(s), s.place, s.cancelled ? 'Отменена' : atLeast(s, 'done') ? '' : stageOf(s).name, !blank && !s.cancelled && m.left ? `осталось оплатить ${cash(m.left)} ${cur}` : ''].filter(Boolean).join(' · ')}</small></span><em>${blank ? 'без суммы' : `${cash(m.total)} ${cur}`}</em></a>`; }) : empty('Съёмок ещё не было.'));
 export function clientCard(d, id) {
   const c = byId(d.clients, id); if (!c) return html`${head('Клиент', '', '#/clients')}${empty('Клиент не найден.')}`;
   const today = todayISO(), st = settingsOf(d), cur = st.currency, l = loyaltyOf(d, id), org = clientKind(c) === 'org', shoots = alive(d.shoots).filter((s) => s.clientId === id).sort((a, b) => ((a.date || '9') < (b.date || '9') ? 1 : -1)), live = shoots.filter((s) => !s.cancelled);
@@ -43,7 +45,7 @@ export function clientCard(d, id) {
   return html`${head(c.name, html`<a class="link" href="#/client/${id}/edit">Изменить</a><a class="btn small wide-only" href="#/shoot/new?client=${id}">Новая съёмка</a>`, org ? '#/orgs' : '#/clients')}
   <p class="date">${kinds || (live.length ? 'Вид съёмки не указан' : 'Съёмок ещё не было')}</p>
   <div class="stats summary"><div><b>${past.length}</b><span>${plural(past.length, 'съёмка', 'съёмки', 'съёмок')}</span></div><div><b>${cash(paid)}</b><span>оплачено, ${cur}</span></div><div><b>${l.percent}%</b><span>скидка</span></div><div><b>${short((past[0] || {}).date)}</b><span>последняя съёмка</span></div><div><b>${short((coming.at(-1) || {}).date)}</b><span>следующая съёмка</span></div></div>
-  <div class="ccard"><div>${org ? html`${peoplePanels(c, org)}${contactPanel(d, c)}` : html`${contactPanel(d, c)}${peoplePanels(c, org)}${clientKind(c) === 'person' && groupSelect(d, '') ? html`<form data-form="client-into" data-id="${id}" class="panel"><h2>Добавить в пару или организацию</h2><p class="hint">Контакты и съёмки перейдут в выбранную карточку.</p>${groupSelect(d, 'Выбрать')}<button class="btn small ghost">Добавить</button></form>` : ''}`}</div>
+  <div class="ccard"><div>${intoOrg(d, c)}${org ? html`${peoplePanels(c, org)}${contactPanel(d, c)}` : html`${contactPanel(d, c)}${peoplePanels(c, org)}${clientKind(c) === 'person' && pairSelect(d, '') ? html`<form data-form="client-into" data-id="${id}" class="panel"><h2>Добавить в пару</h2><p class="hint">Контакты и съёмки перейдут в выбранную карточку.</p>${pairSelect(d, 'Выбрать')}<button class="btn small ghost">Добавить</button></form>` : ''}`}</div>
   <div>${org ? orgBlock(d, c) : html`<a class="btn phone-only" href="#/shoot/new?client=${id}">Новая съёмка</a><section class="panel"><h2>История съёмок</h2>${history(d, shoots, cur)}</section>
     <section class="panel"><div class="row"><h2>Лояльность</h2><b class="big">${l.percent}%</b></div><p class="sub">${word(l.shoots)}${l.certs ? `, куплено сертификатов: ${l.certs}` : ''}${l.refs ? `, пришли по рекомендации: ${l.refs}` : ''}. ${l.manual ? 'Скидка задана вручную.' : up ? `До скидки ${up.percent}% осталось: ${up.from - l.count}. Считаются съёмки, купленные сертификаты и клиенты, пришедшие по рекомендации.` : 'Самый высокий уровень.'}</p><a class="link" href="#/calc?client=${id}">Посчитать скидку</a></section>`}
     ${refs.length ? html`<section class="panel"><h2>Пришли по рекомендации</h2>${refs.map((x) => html`<p class="row"><a class="link" href="#/client/${x.c.id}">${x.c.name}</a><span class="sub">${x.came ? 'съёмка была' : 'съёмки ещё не было'}</span></p>`)}<p class="hint">Рекомендация идёт в скидку, когда у клиента прошла съёмка.${org ? ` Скидка организации сейчас: ${l.percent}%.` : ''}</p></section>` : ''}

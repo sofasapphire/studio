@@ -4,7 +4,7 @@ import { clientField } from '../../core/people.js';
 import { clientTabs } from '../orgs/view.js';
 import { topRight } from '../today/view.js';
 // Откуда пришёл клиент. Вписанное раньше своими словами остаётся в списке отдельным пунктом.
-const SOURCES = ['Instagram', 'Рекомендация', 'Были знакомы', 'Гость с моей съёмки', 'Подарочный сертификат', 'Telegram', 'TikTok', 'Threads', 'ВКонтакте', 'Сайт', 'Поиск в интернете', 'Реклама', 'Коллега-фотограф', 'Организатор или площадка', 'Другое'];
+const SOURCES = ['Instagram', 'Рекомендация', 'Были знакомы', 'Гость с моей съёмки', 'Подарочный сертификат', 'Telegram', 'TikTok', 'Threads', 'ВКонтакте', 'Сайт', 'Поиск в интернете', 'Реклама', 'Коллега-фотограф', 'Работали вместе на одном мероприятии', 'Другое'];
 const sourcesOf = (d) => { const own = new Map(alive(d.clients).filter((c) => c.source && !SOURCES.some((x) => norm(x) === norm(c.source))).map((c) => [norm(c.source), c.source])); return [...SOURCES, ...own.values()]; };
 export function sourceSelect(d, value) {
   return html`<select name="source"><option value="">Не указано</option>${sourcesOf(d).map((x) => html`<option value="${x}" ${norm(x) === norm(value) ? 'selected' : ''}>${x}</option>`)}</select>`;

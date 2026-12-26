@@ -17,7 +17,7 @@ export const atLeast = (s, id) => stageIndex(s.stage) >= stageIndex(id);
 
 export const DEFAULTS = {
   id: 'main', currency: 'BYN', prepayPercent: 30, deliveryDays: 10, deliveryWarn: 3,
-  prepDays: 2, downloadAfter: 3, downloadRepeat: 7, reviewAfter: 3, leadAfter: 2, galleryWarn: 5,
+  prepDays: 2, downloadAfter: 3, reviewAfter: 3, leadAfter: 2, galleryWarn: 3,
   loyalty: [{ from: 1, percent: 5 }, { from: 3, percent: 10 }],
 };
 export const settingsOf = (d) => ({ ...DEFAULTS, ...((d.settings || []).find((x) => x.id === 'main') || {}) });
@@ -88,12 +88,11 @@ export function reminders(d, today) {
       else if (left <= st.deliveryWarn) add('deliver', left ? 2 : 3, left ? `Отдать фото: осталось ${days(left)}` : 'Отдать фото сегодня', { script: 'delivery', stage: 'delivered' });
     }
     if (s.stage === 'delivered') {
-      const since = s.deliveredOn || today;
-      const due = s.remindedOn ? addDays(s.remindedOn, num(st.downloadRepeat)) : addDays(since, num(st.downloadAfter));
       const gone = s.galleryUntil ? daysBetween(today, s.galleryUntil) : null;
-      if (gone !== null && gone >= 0 && gone <= st.galleryWarn && s.remindedOn !== today)
-        add('download', 3, `Галерея закроется ${gone ? 'через ' + days(gone) : 'сегодня'}, напомни скачать фото`, { script: 'download', done: 'remindedOn', stage: 'done' });
-      else if (due <= today) add('download', 2, 'Напомнить скачать фото', { script: 'download', done: 'remindedOn', stage: 'done' });
+      if (gone !== null && gone >= 0 && gone <= num(st.galleryWarn)) {
+        if (!s.endRemindedOn) add('download', 3, `Ссылка на фото закроется ${gone ? 'через ' + days(gone) : 'сегодня'}, напомни скачать`, { script: 'download', scriptId: 's-down2', done: 'endRemindedOn', stage: 'done' });
+      } else if (!s.remindedOn && !s.endRemindedOn && addDays(s.deliveredOn || today, num(st.downloadAfter)) <= today)
+        add('download', 2, 'Напомнить скачать фото', { script: 'download', done: 'remindedOn', stage: 'done' });
     }
     if (delivered && moneyOf(s).left > 0) add('balance', 2, `Осталось доплатить ${moneyOf(s).left} ${st.currency}`);
     if (s.stage === 'done' && s.downloadedOn && !s.reviewAskedOn && daysBetween(s.downloadedOn, today) >= st.reviewAfter)

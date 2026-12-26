@@ -32,6 +32,7 @@ export function shootView(d, id) {
     ${next && !s.cancelled ? html`<button class="btn" data-act="stage" data-id="${id}" data-stage="${next.id}">Отметить: ${next.name.toLowerCase()}</button>` : ''}
     ${s.date && i < stageIndex('delivered') ? html`<p class="sub">Отдать фото до ${fmtDate(deadlineOf(s, st))}</p>` : ''}
     ${s.gallery ? html`<p><a class="link" href="${safeUrl(s.gallery)}" target="_blank" rel="noopener">Открыть галерею</a>${s.galleryUntil ? html` <span class="sub">доступна до ${fmtDate(s.galleryUntil)}</span>` : ''}</p>` : ''}
+    ${s.stage === 'delivered' && !s.galleryUntil ? html`<p class="sub">Чтобы пришло напоминание до закрытия ссылки, <a class="link" href="#/shoot/${id}/edit">укажи её срок</a>.</p>` : ''}
   </section>
   <section class="panel"><div class="row"><h2>Оплата</h2><b class="big">${m.pct}%</b></div>
     <i class="bar"><i style="width:${m.pct}%"></i></i>

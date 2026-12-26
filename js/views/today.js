@@ -22,7 +22,7 @@ export function todayView(d) {
 export const taskForm = (date) => html`<form data-form="task" class="panel"><label class="field"><span>Что сделать</span><input name="title" required></label>
   <div class="two"><label class="field"><span>Дата</span><input type="date" name="date" value="${date}" required></label><label class="field"><span>Время</span><input type="time" name="time"></label></div><button class="btn small">Добавить</button></form>`;
 function remind(d, r) {
-  const s = r.shootId && byId(d.shoots, r.shootId), sc = r.script && s && scriptsFor(d, r.script, s.typeId)[0];
+  const s = r.shootId && byId(d.shoots, r.shootId), texts = r.script && s ? scriptsFor(d, r.script, s.typeId) : [], sc = texts.find((x) => x.id === r.scriptId) || texts[0];
   const to = r.shootId ? `#/shoot/${r.shootId}` : r.clientId ? `#/client/${r.clientId}` : '';
   return html`<div class="card remind l${r.level}">${to ? html`<a href="${to}"><b>${r.name}</b></a>` : html`<b>${r.name}</b>`}<p>${r.title}</p>
     ${sc ? html`<details><summary>Текст сообщения</summary><p class="msg">${fillScript(sc.text, d, s)}</p><button class="btn small ghost" data-act="copy">Скопировать</button></details>` : ''}

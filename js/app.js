@@ -47,7 +47,7 @@ store.setListener((what) => {
 // --- нажатия ---
 async function setStage(id, stage) {
   const s = byId(store.data.shoots, id), t = todayISO(), r = { id, stage };
-  if (stageIndex(stage) >= stageIndex('delivered')) r.deliveredOn = s.deliveredOn || t; else Object.assign(r, { deliveredOn: '', remindedOn: '' });
+  if (stageIndex(stage) >= stageIndex('delivered')) r.deliveredOn = s.deliveredOn || t; else Object.assign(r, { deliveredOn: '', remindedOn: '', endRemindedOn: '' });
   r.downloadedOn = stage === 'done' ? s.downloadedOn || t : '';
   await store.save('shoots', r);
 }
@@ -94,7 +94,7 @@ const forms = {
     const c = prev && prev.name === v.client.trim() ? prev : await findClient(v.client);
     const shares = [[v.who1, v.per1], [v.who2, v.per2]].filter(([, p]) => Number(p)).map(([who, percent]) => ({ who, percent: Number(percent) }));
     const r = { clientId: c.id, date: v.date, time: v.time, typeId: v.typeId, packageId: v.packageId, place: v.place, price: num(v.price), hours: num(v.hours), discount: num(v.discount), deadline: v.deadline, gallery: v.gallery.trim(), galleryUntil: v.galleryUntil, shares };
-    if (old) { r.id = old.id; if (old.date !== v.date) r.prepSentOn = ''; } else Object.assign(r, { stage: 'lead', payments: [], comments: [] });
+    if (old) { r.id = old.id; if (old.date !== v.date) r.prepSentOn = ''; if ((old.galleryUntil || '') !== v.galleryUntil) r.endRemindedOn = ''; } else Object.assign(r, { stage: 'lead', payments: [], comments: [] });
     const s = await store.save('shoots', r); go(`#/shoot/${s.id}`);
   },
   async client(v, f) { const s = await store.save('clients', { ...(f.dataset.id && { id: f.dataset.id }), ...v, name: v.name.trim(), discount: num(v.discount), telegram: nick(v.telegram), instagram: nick(v.instagram) }); go(`#/client/${s.id}`); },
@@ -111,8 +111,7 @@ const forms = {
   async settings(v) {
     const loyalty = [0, 1, 2].filter((i) => Number(v['from' + i])).map((i) => ({ from: Number(v['from' + i]), percent: Number(v['percent' + i]) || 0 }));
     const r = { id: 'main', currency: v.currency.trim() || 'BYN', loyalty };
-    for (const k of ['prepayPercent', 'deliveryDays', 'deliveryWarn', 'prepDays', 'downloadAfter', 'downloadRepeat', 'reviewAfter']) r[k] = Number(v[k]) || 0;
-    r.downloadRepeat = Math.max(1, r.downloadRepeat);
+    for (const k of ['prepayPercent', 'deliveryDays', 'deliveryWarn', 'prepDays', 'downloadAfter', 'galleryWarn', 'reviewAfter']) r[k] = Number(v[k]) || 0;
     await store.save('settings', r); render(); toast('Сохранено');
   },
   async types(v) {

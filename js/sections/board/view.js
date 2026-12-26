@@ -1,11 +1,11 @@
-import { tabs, html, head, field, select, empty, icon } from '../../core/ui.js';
+import { tabs, html, head, field, select, empty, icon, HUES } from '../../core/ui.js';
 import { clientField, clientName, peopleList } from '../../core/people.js';
 import { KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, columnsOf, boardCards, columnOf, dueOf, dueColumns, duePill, norm, CONTENT_COLOR, STAGES, todayISO, fmtDate, settingsOf, deadlineOf, atLeast, SHOOT_COLOR } from '../../rules/index.js';
 import { topRight } from '../today/view.js';
 const dur = (m) => (m < 60 ? `${m} мин` : `${String(m / 60).replace('.', ',')} ч`);
 // Перенос пальцем на телефоне неудобен, поэтому там под карточкой список колонок.
 const mover = (id, act, now, options) => html`<select class="move" data-move="${act}" data-id="${id}" aria-label="Переместить">${options.map(([v, n]) => html`<option value="${v}" ${v === now ? 'selected' : ''}>${n}</option>`)}</select>`;
-const HUES = ['#5cc8f2', '#7ddbe0', '#ffc766', '#b9b1f5', '#ffa9c6', '#9fd6b4'], DONE = '#a6dc5a', DUE_HUE = { late: '#ff8a85', today: '#c3e06a', week: '#5cc8f2', next: '#7ddbe0', later: '#a9bdf7', none: '#c6c8d2', done: DONE };
+const DONE = '#a6dc5a', DUE_HUE = { late: '#ff8a85', today: '#c3e06a', week: '#5cc8f2', next: '#7ddbe0', later: '#a9bdf7', none: '#c6c8d2', done: DONE };
 const column = ({ id, act, name, hue, cards, add }) => html`<section class="col" data-drop="${act}" data-col="${id}" style="--h:${hue}"><h2>${name}<small>${cards.length}</small></h2>${add ? html`<button type="button" class="quick-add" data-act="quick" data-col="${id}" data-by="${act}" aria-label="Быстрая задача: ${name}">+</button>` : ''}${cards}</section>`;
 const VIEWS = [['list', 'Список'], ['board', 'Канбан'], ['due', 'Сроки']], KINDTABS = [['all', 'Все', ''], ['work', 'Рабочие', '/work'], ['content', 'Контент', '/content'], ['personal', 'Личные', '/personal'], ['shoots', 'Съёмки', '/shoots']];
 // view — «list», «board» или «due», выбор помнит index.js.

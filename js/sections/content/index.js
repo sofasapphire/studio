@@ -18,8 +18,10 @@ export function moveContent(key, { done, columnId, date }) {
   }
   return sid ? patchStep(p, sid, { done, ...v }) : store.save('content', { id, publishedOn: done ? p.publishedOn || todayISO() : '', ...v });
 }
+// Доска или календарь: последний выбор запоминается на устройстве.
+function viewOf(q) { const v = q.get('v'); if (v) localStorage.setItem('contentView', v); return (v || localStorage.getItem('contentView')) === 'month' ? 'month' : 'board'; }
 export default {
-  routes: { content: contentView, post: (d, id, q, mode) => (id === 'new' || mode === 'edit' ? postForm(d, id, q) : postView(d, id)) }, nav: { post: 'content' },
+  routes: { content: (d, _, q) => contentView(d, q, viewOf(q)), post: (d, id, q, mode) => (id === 'new' || mode === 'edit' ? postForm(d, id, q) : postView(d, id)) }, nav: { post: 'content' },
   async input(e, f) {
     const sid = e.target.dataset.contentStep; if (sid) { await setStep(find(e.target.dataset.id), sid, e.target.checked); render(); return; }
     // У новой публикации шаги подставляются по формату.

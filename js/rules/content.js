@@ -4,6 +4,13 @@ import { alive } from './records.js';
 import { addDays } from './dates.js';
 export const CONTENT_COLOR = '#c2568f';
 export const FORMATS = [['post', 'Пост'], ['reel', 'Рилс'], ['story', 'Сторис'], ['profile', 'Оформление']];
+export const FORMAT_COLORS = { post: '#7468c4', reel: '#c2568f', story: '#d9822b', profile: '#2f8f9d' };
+// Готовность публикации считается сама по отметкам подготовки.
+export const READY = [['idea', 'Идеи'], ['plan', 'В плане'], ['doing', 'Готовится'], ['ready', 'Можно публиковать'], ['out', 'Вышло']];
+export function readyOf(p) {
+  if (p.publishedOn) return 'out'; if (!p.date) return 'idea';
+  const s = p.steps || [], k = s.filter((x) => x.done).length; return !k ? 'plan' : k === s.length ? 'ready' : 'doing';
+}
 export const formatName = (k) => (FORMATS.find((x) => x[0] === k) || FORMATS[0])[1];
 export const STEPS = { post: [['Выбрать и обработать фото', 3], ['Дописать текст', 1]], reel: [['Снять видео', 5], ['Смонтировать', 2], ['Обложка и текст', 1]], story: [['Подготовить кадры', 1]], profile: [] };
 export const stepsFor = (format) => (STEPS[format] || []).map(([title, before], i) => ({ id: `s${i + 1}`, title, before, done: false }));

@@ -1,5 +1,5 @@
 // Работа без интернета: сначала свежая версия из сети, если её нет за 3 секунды, берём сохранённую.
-const NAME = 'studio-shell-18';
+const NAME = 'studio-shell-19';
 const list = (dir, names, ext = 'js') => names.split(' ').map((n) => `${dir}/${n}.${ext}`);
 const FILES = ['./', 'manifest.webmanifest', 'js/app.js', ...list('icons', 'icon-180 icon-192 icon-512', 'png'), ...list('css', 'base blocks nav sections screens', 'css'),
   ...list('fonts', 'cormorant-cyrillic cormorant-latin jost-cyrillic jost-latin', 'woff2'),

@@ -13,6 +13,7 @@
 | Акции по умолчанию и поводы | `js/rules/promos.js` |
 | Колонки доски по умолчанию | `js/rules/board.js` |
 | Сертификаты: два человека, бонус, статистика, поводы написать | `js/rules/certs.js`; привязка к съёмке — `useCert` в `sections/shoots/index.js` |
+| Отзывы: чей отзыв, последняя съёмка для подписи | `js/rules/reviews.js`; блок в карточке клиента — `sections/clients/card.js` |
 | Подстановки в тексты `{имя}` | `js/rules/scripts.js` |
 | Этапы съёмки | `js/rules/stages.js` |
 | Настройки по умолчанию | `js/rules/settings.js` |

@@ -36,7 +36,7 @@ async function addInto(intoId, c) {
 async function moveAll(c, to, named) {
   for (const s of store.data.shoots.filter((x) => !x.deleted && x.clientId === c.id)) await store.save('shoots', { id: s.id, clientId: to.id, ...(named ? { about: withName(s.about, c.name) } : { who: s.who || c.name }) });
   if (to.referredBy === c.id) await store.save('clients', { id: to.id, referredBy: '' });
-  await relink(['tasks'], 'clientId', c.id, to.id); await relink(['clients'], 'referredBy', c.id, to.id); await relink(['certs'], 'buyerId', c.id, to.id); await relink(['certs'], 'recipientId', c.id, to.id); await store.remove('clients', c.id); go(`#/client/${to.id}`);
+  await relink(['tasks', 'reviews'], 'clientId', c.id, to.id); await relink(['clients'], 'referredBy', c.id, to.id); await relink(['certs'], 'buyerId', c.id, to.id); await relink(['certs'], 'recipientId', c.id, to.id); await store.remove('clients', c.id); go(`#/client/${to.id}`);
 }
 // Пара или организация снова становится одним клиентом: контакты первого человека заполняют пустые поля, остальные люди остаются в заметках.
 function dissolve(c) {

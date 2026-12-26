@@ -6,6 +6,7 @@ export * from './records.js';
 export * from './money.js';
 export * from './loyalty.js';
 export * from './certs.js';
+export * from './reviews.js';
 export * from './tasks.js';
 export * from './agenda.js';
 export * from './orgs.js';

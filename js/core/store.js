@@ -167,7 +167,7 @@ export async function recoverPassword(code, c) {
 
 // Клиент или вид с тем же названием уже есть: берём его, чтобы загрузка не создавала повторов.
 function matchByName(inc) {
-  const links = { clients: [['shoots', 'clientId'], ['tasks', 'clientId'], ['certs', 'buyerId'], ['certs', 'recipientId'], ['clients', 'referredBy']], types: [['shoots', 'typeId'], ['packages', 'typeId'], ['scripts', 'typeId'], ['certs', 'typeId']] };
+  const links = { clients: [['shoots', 'clientId'], ['tasks', 'clientId'], ['certs', 'buyerId'], ['certs', 'recipientId'], ['reviews', 'clientId'], ['clients', 'referredBy']], types: [['shoots', 'typeId'], ['packages', 'typeId'], ['scripts', 'typeId'], ['certs', 'typeId']] };
   for (const col of ['clients', 'types']) {
     const move = new Map();
     inc[col] = (inc[col] || []).filter((x) => {

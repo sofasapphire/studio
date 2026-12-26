@@ -1,12 +1,16 @@
 import { html, head, field, select, empty } from '../../core/ui.js';
-import { alive, byId, typesOf, settingsOf, num, SHOOT_COLOR } from '../../rules/index.js';
+import { alive, byId, typesOf, settingsOf, num } from '../../rules/index.js';
 export function priceView(d) {
   const cur = settingsOf(d).currency, packs = alive(d.packages).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || num(a.price) - num(b.price));
   const groups = [...typesOf(d), { id: '', name: 'Для любой съёмки' }].map((t) => ({ t, list: packs.filter((p) => (byId(d.types, p.typeId) ? p.typeId : '') === t.id) }));
   const none = groups.filter((g) => g.t.id && !g.list.length);
   return html`${head('Прайс-лист', html`<a class="btn small" href="#/package/new">Добавить пакет</a>`)}
-  ${groups.filter((g) => g.list.length).map(({ t, list }) => html`<section class="price" style="--c:${SHOOT_COLOR}"><h2>${t.name}</h2>${list.map((p) => html`<article><div><b>${p.name}</b>${p.hours ? html`<span class="sub">${p.hours} ч</span>` : ''}</div><p class="msg">${p.includes}</p><strong>${num(p.price) ? `${p.price} ${cur}` : 'по запросу'}</strong>
-    <div class="chips"><a class="chip" href="#/shoot/new?pack=${p.id}">Новая съёмка</a><a class="chip" href="#/scripts?pack=${p.id}">Сообщение</a><a class="chip" href="#/package/${p.id}">Изменить</a></div></article>`)}</section>`)}
+  ${packs.length ? html`<p class="hint">«Скопировать» берёт готовое сообщение клиенту с ценой, «Записать» открывает новую съёмку.</p>` : ''}
+  <div class="prices">${groups.filter((g) => g.list.length).map(({ t, list }) => {
+    const all = list.length > 1 && list.every((p) => p.includes === list[0].includes) ? list[0].includes : '';
+    return html`<section class="panel price"><h2>${t.name}</h2>${list.map((p) => html`<article><b>${p.name}${p.hours && !/час/i.test(p.name) ? html` <small>${p.hours} ч</small>` : ''}</b><strong>${num(p.price) ? `${p.price} ${cur}` : 'по запросу'}</strong>${p.includes && !all ? html`<p class="msg">${p.includes}</p>` : ''}
+      <div class="chips"><button class="chip" data-act="price-copy" data-id="${p.id}">Скопировать</button><a class="chip" href="#/shoot/new?pack=${p.id}">Записать</a><a class="chip" href="#/package/${p.id}">Изменить</a></div></article>`)}${all ? html`<p class="msg">${all}</p>` : ''}</section>`;
+  })}</div>
   ${packs.length ? '' : empty('Прайс-лист пуст. Добавь первый пакет: вид съёмки, что входит и сколько стоит.')}
   ${packs.length && none.length ? html`<p class="hint">Ещё нет цен: ${none.map((g) => g.t.name).join(', ')}.</p>` : ''}`;
 }

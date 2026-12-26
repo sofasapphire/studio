@@ -31,7 +31,7 @@ export function planChanges(d, plan) {
     const old = (d.content || []).find((x) => x.id === p.id), rev = Number(p.rev) || 1, own = Object.fromEntries(FIELDS.filter((k) => k in p).map((k) => [k, p[k]]));
     if (old && (old.deleted || rev <= (old.planRev || 0))) continue;
     if (p.removed) { if (old && !old.publishedOn) out.push({ id: p.id, deleted: true, planRev: rev }); continue; }
-    if (own.steps) own.steps = own.steps.map((s, i) => { const id = s.id || `s${i + 1}`, was = old && (old.steps || []).find((x) => x.id === id); return { id, title: s.title, before: Number(s.before) || 0, done: !!(was && was.done) }; });
+    if (own.steps) own.steps = own.steps.map((s, i) => { const id = s.id || `s${i + 1}`, was = old && (old.steps || []).find((x) => x.id === id); return { id, title: s.title, before: Number(s.before) || 0, done: !!(was && was.done), ...(was && was.columnId && { columnId: was.columnId }) }; });
     else if (!old) own.steps = stepsFor(p.format);
     if (old) for (const k of old.edited || []) delete own[k];
     out.push({ id: p.id, ...own, planRev: rev });

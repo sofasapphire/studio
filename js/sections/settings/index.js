@@ -9,7 +9,7 @@ const KEYS = ['monthGoal', 'prepayPercent', 'deliveryDays', 'deliveryWarn', 'pre
 export default {
   routes: { settings: settingsView },
   actions: {
-    copy(b) { copy($('.msg', b.parentElement).textContent); },
+    copy(b) { let el = b.parentElement; while (el && !$('.msg', el)) el = el.parentElement; if (el) copy($('.msg', el).textContent, b); },
     async del(b) { if (!confirm('Удалить?')) return; await store.remove(b.dataset.col, b.dataset.id); if (b.dataset.to) go(b.dataset.to); else render(); },
     async sync() { await store.syncNow(); render(); if (store.sync.state === 'ok') toast('Всё обновлено'); },
     async export() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await store.exportBox())], { type: 'application/json' })); a.download = `studio-${todayISO()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },

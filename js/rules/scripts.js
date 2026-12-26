@@ -28,6 +28,11 @@ export function scriptsFor(d, stage, typeId) {
   const fit = scriptsOf(d).filter((x) => (!stage || x.stage === stage) && (!x.typeId || x.typeId === typeId));
   return fit.filter((x) => !x.spare || !fit.some((y) => y.stage === x.stage && y.typeId)).sort((a, b) => (b.typeId ? 1 : 0) - (a.typeId ? 1 : 0));
 }
+// Сообщение с пакетом для клиента, которого ещё нет в системе: без имени, неизвестное в [скобках].
+export function offerText(d, p) {
+  const text = p.text || [p.name, p.includes, num(p.price) ? 'Стоимость: {цена}' : ''].filter(Boolean).join('\n\n');
+  return fillScript(text.replace(/^\{имя\}, (.)/i, (m, x) => x.toUpperCase()), d, { typeId: p.typeId }, p, (k) => `[${k}]`);
+}
 // gap — что писать вместо неизвестного: на вкладке скриптов это [дата], в карточке съёмки ___.
 export function fillScript(text, d, s, pack, gap = () => '___') {
   const st = settingsOf(d);

@@ -16,6 +16,8 @@
 | Подстановки в тексты `{имя}` | `js/rules/scripts.js` |
 | Этапы съёмки | `js/rules/stages.js` |
 | Настройки по умолчанию | `js/rules/settings.js` |
+| Задачи: список, канбан, сроки, карточка (образец — Битрикс24); контент на доске | `js/rules/board.js`, `js/sections/board/` |
+| Стрелка «Назад» ведёт на предыдущий экран | `walk`, `go`, `goBack` в `js/core/router.js` |
 | Контент-план, шаги подготовки, приём плана из `content.json` | `js/rules/content.js`, `js/sections/content/`, `pullPlan` в `js/core/store.js` |
 | Светлая и чёрная тема | `js/core/theme.js`, цвета — переменные в начале `css/base.css` (новый цвет задавать в обеих темах) |
 | Скрипты по этапам, стандартные тексты | `js/rules/scripts.js`, `js/sections/scripts/` |

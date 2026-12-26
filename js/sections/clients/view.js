@@ -10,10 +10,9 @@ export function sourceSelect(d, value) {
   return html`<select name="source"><option value="">Не указано</option>${sourcesOf(d).map((x) => html`<option value="${x}" ${norm(x) === norm(value) ? 'selected' : ''}>${x}</option>`)}</select>`;
 }
 // Пары и организации, в которые можно добавить человека.
-export const pairSelect = (d, blank) => groupSelect(d, blank, ['pair']);
-export function groupSelect(d, blank, kinds = ['pair', 'org']) {
-  const list = (k) => alive(d.clients).filter((c) => clientKind(c) === k).sort((a, b) => a.name.localeCompare(b.name, 'ru')), part = (name, k) => (list(k).length ? html`<optgroup label="${name}">${list(k).map((c) => html`<option value="${c.id}">${c.name}</option>`)}</optgroup>` : '');
-  return kinds.some((k) => list(k).length) ? html`<select name="into" aria-label="Пара или организация"><option value="">${blank}</option>${part('Пары', 'pair')}${kinds.includes('org') ? part('Организации', 'org') : ''}</select>` : '';
+export function groupSelect(d, blank, kinds = ['pair', 'org'], selfId = '') {
+  const list = (k) => alive(d.clients).filter((c) => clientKind(c) === k && c.id !== selfId).sort((a, b) => a.name.localeCompare(b.name, 'ru')), part = (name, k) => (list(k).length ? html`<optgroup label="${name}">${list(k).map((c) => html`<option value="${c.id}">${c.name}</option>`)}</optgroup>` : '');
+  return kinds.some((k) => list(k).length) ? html`<select name="into" aria-label="Пара или организация"><option value="">${blank}</option>${kinds.includes('pair') ? part('Пары', 'pair') : ''}${kinds.includes('org') ? part('Организации', 'org') : ''}</select>` : '';
 }
 // Организации, к которым можно отнести съёмки карточки.
 export function orgSelect(d, selfId, blank) {
@@ -72,14 +71,24 @@ export function clientsView(d, _, q) {
     <details class="more" ${matchMedia('(min-width:900px)').matches || HIDDEN.some((k) => filter[k]) ? 'open' : ''}><summary>Фильтры</summary><div class="cols">${select('Вид съёмки', 'type', filter.type, [['', 'Все виды'], ...typesOf(d).map((t) => [t.id, t.name])])}${select('Откуда узнал', 'source', filter.source, [['', 'Не важно'], ...sourcesOf(d).map((x) => [norm(x), x + num(n((c) => norm(c.source) === norm(x)))]), [NO_SOURCE, `Не указано${num(n((c) => !c.source))}`]])}${select('Когда снимались', 'when', filter.when, WHEN)}${select('Порядок', 'sort', filter.sort, SORT)}</div></details></div>
   <div id="clients-list">${clientsList(d)}</div>`;
 }
-const PEOPLE = 5;
+// Новая карточка: только главное, остальное вписывается потом в самой карточке.
 export function clientForm(d, id, q) {
-  const c = byId(d.clients, id) || { kind: q.get('kind') || 'person' }, kind = clientKind(c), people = c.people || [], org = kind === 'org';
-  const person = (i) => { const p = people[i] || {}; return html`<fieldset class="person ${i && !p.name ? 'spare' : ''}"><input type="hidden" name="pid${i}" value="${p.id || ''}">${field('Имя', 'pname' + i, p.name)}${field('Телефон', 'pphone' + i, p.phone, { type: 'tel' })}${field('Ник', 'pnick' + i, p.nick, { ph: '@ник' })}${field('День рождения', 'pbirthday' + i, p.birthday, { type: 'date' })}</fieldset>`; };
-  return html`${head(c.id ? 'Изменить клиента' : 'Новый клиент', '', c.id ? `#/client/${id}` : org ? '#/orgs' : '#/clients')}<form data-form="client" data-id="${c.id || ''}" data-kind="${kind}" data-ref="${isReferral(c.source) ? 'yes' : 'no'}" class="panel">
-  ${select('Кто это', 'kind', kind, CLIENT_KINDS)}${c.id || !groupSelect(d, '') ? '' : html`<label class="field for-person"><span>Добавить в пару или организацию</span>${groupSelect(d, 'Нет, отдельная карточка')}</label>`}${c.id && orgSelect(d, id, '') ? html`<label class="field"><span>Отнести к организации</span>${orgSelect(d, id, 'Нет, отдельная карточка')}</label>` : ''}${field('Имя или название', 'name', c.name, { required: true, ph: 'Лена и Никита' })}${field('Описание', 'about', c.about, { ph: 'Например, свадьба в Пуще, рыжий пёс' })}${field('Телефон', 'phone', c.phone, { type: 'tel', ph: '+375' })}<div class="two">${field('Telegram', 'telegram', c.telegram, { ph: '@ник' })}${field('Instagram', 'instagram', c.instagram, { ph: '@ник' })}</div>
-  <div class="for-group"><h3><span class="for-org">Ответственный человек</span><span class="for-pair">Люди в карточке</span></h3><p class="hint for-pair">Каждого можно выбрать в съёмке отдельно, история и скидка останутся общими.</p>${[0, 1].map(person)}<details class="${people.length > 2 ? '' : 'spare'}" ${people.length > 2 ? 'open' : ''}><summary>Ещё люди</summary>${Array.from({ length: PEOPLE - 2 }, (_, i) => person(i + 2))}</details></div>
-  <div class="for-org"><h3>Работа с организацией</h3>${field('Условия', 'terms', c.terms, { area: true, ph: 'Цена, как платят, что отдавать' })}${field('Напоминать, если нет съёмок дольше, дней', 'everyDays', c.everyDays, { type: 'number', min: 0 })}<p class="hint">Оставь пустым, и срок посчитается по прошлым съёмкам.</p></div>
-  <label class="field"><span>Откуда пришёл контакт</span>${sourceSelect(d, c.source)}</label><div class="for-ref">${clientField(d, 'Кто посоветовал', 'referrer', c.referredBy, { ph: 'Имя из картотеки' })}<p class="hint">Рекомендация добавится к скидке этого клиента, когда пройдёт съёмка.</p></div><div class="for-person">${field('День рождения', 'birthday', c.birthday, { type: 'date' })}</div>
-  ${field('Личная скидка, %', 'discount', c.discount, { type: 'number', mode: 'decimal', min: 0 })}<p class="hint">Если пусто, скидка посчитается по числу съёмок. Организациям считаются только рекомендации.</p>${field('Заметки', 'note', c.note, { area: true })}<label class="tick"><input type="checkbox" name="promo" ${c.noPromo ? '' : 'checked'}> Предлагать акции</label><button class="btn">Сохранить</button></form>`;
+  if (id !== 'new') return cardSettings(d, id);
+  const kind = q.get('kind') || 'person', person = (i) => html`<fieldset class="person ${i ? 'spare' : ''}">${field('Имя', 'pname' + i, '')}${field('Телефон', 'pphone' + i, '', { type: 'tel', ph: '+375' })}</fieldset>`;
+  return html`${head('Новая карточка', '', kind === 'org' ? '#/orgs' : '#/clients')}<form data-form="client" data-id="" data-kind="${kind}" data-ref="no" class="panel">
+  ${select('Кто это', 'kind', kind, CLIENT_KINDS)}${field('Имя или название', 'name', '', { required: true })}
+  <div class="for-person">${field('Телефон', 'phone', '', { type: 'tel', ph: '+375' })}</div><div class="for-person">${field('День рождения', 'birthday', '', { type: 'date' })}</div><div class="two">${field('Instagram', 'instagram', '', { ph: '@ник' })}${field('Telegram', 'telegram', '', { ph: '@ник' })}</div>
+  <label class="field"><span>Откуда пришёл контакт</span>${sourceSelect(d, '')}</label><div class="for-ref">${clientField(d, 'Кто посоветовал', 'referrer', '', { ph: 'Имя из картотеки' })}</div>
+  <div class="for-group"><h3><span class="for-org">Ответственный человек</span><span class="for-pair">Люди в карточке</span></h3>${[0, 1].map(person)}</div>
+  ${groupSelect(d, '') ? html`<label class="field for-person"><span>Добавить в пару или организацию</span>${groupSelect(d, 'Нет, отдельная карточка')}</label>` : ''}${field('Заметки', 'note', '', { area: true, ph: 'Чем запомнились, пожелания, что учесть' })}<button class="btn">Сохранить</button></form>`;
+}
+// «Изменить»: то, чего нет в самой карточке. Контакты и заметки правятся прямо в ней.
+function cardSettings(d, id) {
+  const c = byId(d.clients, id); if (!c) return html`${head('Клиент', '', '#/clients')}${empty('Клиент не найден.')}`;
+  const kind = clientKind(c), org = orgSelect(d, id, 'Нет, отдельная карточка');
+  return html`${head('Настройки карточки', '', `#/client/${id}`)}<form data-form="client" data-id="${id}" data-kind="${kind}" class="panel">
+  ${select('Кто это', 'kind', kind, CLIENT_KINDS)}${field('Имя или название', 'name', c.name, { required: true })}<div>${field('Личная скидка, %', 'discount', c.discount, { type: 'number', mode: 'decimal', min: 0 })}<p class="hint">Если пусто, посчитается сама.</p></div>
+  <div class="for-org">${field('Напоминать, если нет съёмок дольше, дней', 'everyDays', c.everyDays, { type: 'number', min: 0 })}<p class="hint">Если пусто, срок посчитается по прошлым съёмкам.</p></div>${kind === 'org' && org ? html`<label class="field"><span>Перенести всё в другую организацию</span>${org}</label>` : ''}
+  <label class="tick"><input type="checkbox" name="promo" ${c.noPromo ? '' : 'checked'}> Предлагать акции</label><button class="btn">Сохранить</button></form>
+  <p class="hint">Контакты и заметки правятся прямо в карточке и сохраняются сами.</p>`;
 }

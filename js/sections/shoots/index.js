@@ -71,6 +71,16 @@ export default {
       if (old) { r.id = old.id; if (old.date !== v.date) r.prepSentOn = ''; if ((old.galleryUntil || '') !== v.galleryUntil) r.endRemindedOn = ''; } else Object.assign(r, { stage: 'lead', payments: [], comments: [] });
       const s = await store.save('shoots', r); if (!old && v.cert) await useCert(s.id, v.cert); go(`#/shoot/${s.id}`);
     },
+    // Переходит только эта съёмка, её дела и сертификат. Имя прежней карточки остаётся в описании, если оно было пустым.
+    async 'shoot-org'(v, f) {
+      const { id } = f.dataset, s = shoot(id), from = byId(store.data.clients, s.clientId), to = byId(store.data.clients, v.org); if (!to) throw new Error('Выбери организацию');
+      if (!confirm(`Перенести эту съёмку в «${to.name}»?${from ? ` Остальные съёмки останутся в «${from.name}».` : ''}`)) return;
+      const box = $('[data-form=shoot-about]'); clearTimeout(timers.get(id)); const about = box ? box.about.value.trim() : s.about || '';
+      await store.save('shoots', { id, clientId: to.id, about: about || (from ? from.name : '') });
+      for (const x of alive(store.data.tasks)) if (x.shootId === id && from && x.clientId === from.id) await store.save('tasks', { id: x.id, clientId: to.id });
+      for (const x of alive(store.data.certs)) if (x.shootId === id && from && x.recipientId === from.id) await store.save('certs', { id: x.id, recipientId: to.id });
+      render(); toast(`Съёмка теперь в «${to.name}»`);
+    },
     'shoot-about'(v, f) { saveAbout(f); },
     async pay(v, f) { await addPayment(shoot(f.dataset.id), { amount: Number(v.amount) }); render(); },
     async 'pay-cert'(v, f) {

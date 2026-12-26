@@ -1,7 +1,8 @@
 import { tabs, html, head, field, select, icon, empty, contacts, safeUrl } from '../../core/ui.js';
 import { clientField } from '../../core/people.js';
 import { topRight } from '../today/view.js';
-import { norm, atLeast, certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural, SHOOT_COLOR, shootNote } from '../../rules/index.js';
+import { orgSelect } from '../clients/view.js';
+import { norm, atLeast, certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural, SHOOT_COLOR, shootNote, clientKind } from '../../rules/index.js';
 
 export function shootCard(d, s) {
   const c = byId(d.clients, s.clientId), t = byId(d.types, s.typeId);
@@ -45,6 +46,7 @@ export function shootView(d, id) {
     <p class="lead">${s.date ? fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Дата не выбрана'}${s.time ? ', ' + s.time : ''}</p>
     <p class="sub">${[t && t.name, p && p.name, s.hours && s.hours + ' ч', s.place].filter(Boolean).join(' · ')}</p>
     <div class="chips">${c ? html`<a class="chip" href="#/client/${c.id}">Карточка клиента</a>` : ''}${contacts(c).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div>
+    ${orgSelect(d, s.clientId, '') ? html`<form data-form="shoot-org" data-id="${id}" class="inline"><label class="field"><span>${c && clientKind(c) === 'org' ? 'Перенести эту съёмку в другую организацию' : 'Отнести эту съёмку к организации'}</span>${orgSelect(d, s.clientId, 'Выбрать организацию')}</label><button class="btn small ghost">Перенести</button></form>` : ''}
   </section>
   <form data-form="shoot-about" data-id="${id}" class="panel"><div class="row"><h2>Что за съёмка</h2><span class="sub" data-saved role="status"></span></div>
     ${s.who ? html`<p class="lead">${s.who}</p>` : ''}<textarea name="about" rows="3" aria-label="Описание съёмки" placeholder="Например, 4 «Б» класс, выпускной, 25 детей">${s.about || ''}</textarea>${!s.about && shootNote(s) ? html`<p class="sub">Из комментариев: ${shootNote(s)}</p>` : ''}</form>

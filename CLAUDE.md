@@ -17,18 +17,25 @@
 | Этапы съёмки | `js/rules/stages.js` |
 | Настройки по умолчанию | `js/rules/settings.js` |
 | Повторы | `js/rules/dups.js` |
+| Виды и цвета дел, длительность | `js/rules/tasks.js` |
+| События календаря, занятость, пересечения | `js/rules/agenda.js` |
+| Организации: ритм, «пора написать» | `js/rules/orgs.js` |
+| Фотик на главной | `js/sections/today/camera.js` |
 | Хранение, синхронизация, загрузка файла | `js/core/store.js` |
 | Шифрование | `js/core/crypto.js` |
 | Поля, значки, шапка экрана | `js/core/ui.js`; поле «клиент» — `js/core/people.js` |
-| Цвета и шрифты / карточки / меню / таблицы, доска, прайс | `css/base.css` / `blocks.css` / `nav.css` / `sections.css` |
+| Цвета и шрифты / карточки / меню / таблицы, доска, прайс | `css/base.css` / `blocks.css` / `nav.css` / `sections.css`; главная, календарь, съёмки, настройки — `screens.css` |
 
-Разделы: `today calendar board shoots clients finance price scripts certs promos calc settings dups lock`.
+Разделы: `today calendar shoots board clients orgs finance price scripts certs promos calc settings dups lock`.
 
 ## Как устроено
 - `rules/` — только расчёты, без браузера. Всё импортируется из `rules/index.js`.
 - Раздел экспортирует `{ routes, nav, actions, forms, input, ready }` (описание — в начале `core/router.js`). `data-act="имя"` → `actions`, `data-form="имя"` → `forms`. Имена уникальны на всё приложение.
 - Изменение данных — только `store.save(коллекция, { id, поля })` и `store.remove`. Коллекции: `clients shoots packages scripts types tasks settings columns promos certs`. Новую добавить в `COLLECTIONS` (`rules/merge.js`).
 - Экран строится через html`…`: он экранирует текст. Готовый HTML строкой не вставлять.
+- Клиент: `kind` = `person | pair | org`, внутри `people[]` (имя, телефон, ник, день рождения). Кто именно снимался — поле `who` съёмки.
+- Дело (`tasks`): `kind` = `work | meeting | promise | personal`, `mins` — длительность. Личное в финансы и съёмки не попадает.
+- Настройки: каждая тема — отдельная форма, `forms.settings` сохраняет только присланные поля.
 - Пакет (`packages`): цена и состав правятся в «Прайс-листе», поле `text` — в «Скриптах».
 
 ## После правок

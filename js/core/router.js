@@ -30,7 +30,7 @@ export function showSync() {
   });
 }
 export function start() {
-  document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) actions[b.dataset.act](b); });
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) actions[b.dataset.act](b, e); });
   document.addEventListener('input', (e) => { const f = e.target.form; if (f) dirty = true; inputs.forEach((fn) => fn(e, f)); });
   document.addEventListener('submit', async (e) => {
     e.preventDefault(); const f = e.target, err = $('.err', f), b = f.querySelector('button:not([type=button])'); if (b && b.disabled) return;
@@ -40,4 +40,5 @@ export function start() {
     } finally { if (b) b.disabled = false; }
   });
   addEventListener('hashchange', render);
+  matchMedia('(min-width:900px)').addEventListener('change', () => { if (store.data) renderIfClean(); });
 }

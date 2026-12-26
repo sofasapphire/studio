@@ -1,6 +1,7 @@
-import { html, head, field, select, icon, empty, contacts, safeUrl } from '../../core/ui.js';
+import { tabs, html, head, field, select, icon, empty, contacts, safeUrl } from '../../core/ui.js';
 import { clientField } from '../../core/people.js';
-import { certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural } from '../../rules/index.js';
+import { topRight } from '../today/view.js';
+import { norm, atLeast, certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural } from '../../rules/index.js';
 
 export const typeColor = (d, id) => (byId(d.types, id) || {}).color || '#74718a';
 export function shootCard(d, s) {
@@ -10,23 +11,40 @@ export function shootCard(d, s) {
     <span class="sub">${[t && t.name, s.date ? fmtDate(s.date) : 'Без даты', s.time, s.place].filter(Boolean).join(' · ')}</span>
     <i class="bar"><i style="width:${s.cancelled ? 0 : stageOf(s).pct}%"></i></i></a>`;
 }
+// Список съёмок: вкладки, поиск и вид живут до закрытия приложения.
+export const listFilter = { q: '', type: '', all: false };
+const LISTS = [['future', 'Будущие'], ['past', 'Прошедшие'], ['all', 'Все'], ['archive', 'Отменённые']];
+const inList = (s, k, today) => (k === 'archive' ? s.cancelled : !s.cancelled && (k === 'all' || (k === 'future') === ((!s.date || s.date >= today) && !atLeast(s, 'shot'))));
+export function shootsList(d, tab) {
+  const today = todayISO(), cur = settingsOf(d).currency, q = norm(listFilter.q), up = tab === 'future';
+  const list = alive(d.shoots).filter((s) => inList(s, tab, today) && (!listFilter.type || s.typeId === listFilter.type)).filter((s) => { if (!q) return true; const c = byId(d.clients, s.clientId) || {}; return norm([c.name, c.phone, c.instagram, c.telegram, s.who, s.place, ...(s.comments || []).map((x) => x.text)].join(' ')).includes(q); })
+    .sort((a, b) => (!a.date - !b.date) * (up ? 1 : -1) || ((a.date + (a.time || '') < b.date + (b.time || '') ? -1 : 1) * (up ? 1 : -1)));
+  const show = listFilter.all ? list : list.slice(0, 60), months = new Map(); for (const s of show) { const k = s.date ? s.date.slice(0, 7) : ''; months.set(k, [...(months.get(k) || []), s]); }
+  return html`${[...months].map(([k, l]) => { const sum = l.reduce((a, s) => a + moneyOf(s).total, 0); return html`<div class="row"><h2>${k ? fmtDate(k + '-01', { month: 'long', year: 'numeric' }).replace(' г.', '') : 'Дата не выбрана'}</h2><span class="sub">${l.length} ${plural(l.length, 'съёмка', 'съёмки', 'съёмок')}${sum ? `, ${Math.round(sum).toLocaleString('ru-RU')} ${cur}` : ''}</span></div><div class="cards">${l.map((s) => bigCard(d, s, cur))}</div>`; })}
+  ${list.length ? '' : empty(q || listFilter.type ? 'Ничего не нашлось.' : up ? 'Будущих съёмок пока нет.' : 'Здесь пока пусто.')}${list.length > show.length ? html`<button class="btn ghost" data-act="shoots-more">Показать ещё ${list.length - show.length}</button>` : ''}`;
+}
+function bigCard(d, s, cur) {
+  const c = byId(d.clients, s.clientId) || {}, t = byId(d.types, s.typeId), m = moneyOf(s), blank = s.price === '' || s.price == null;
+  return html`<a class="bigcard" href="#/shoot/${s.id}" style="--c:${typeColor(d, s.typeId)}"><span class="row"><b>${c.name || 'Без клиента'}</b><em>${s.cancelled ? 'Отмена' : stageOf(s).name}</em></span><span class="tags">${t ? html`<i>${t.name}</i>` : ''}${s.who ? html`<i>${s.who}</i>` : ''}${s.hours ? html`<i>${s.hours} ч</i>` : ''}</span>
+    <dl><div><dt>${icon('cal')}Дата</dt><dd>${s.date ? fmtDate(s.date, { day: 'numeric', month: 'long', weekday: 'short' }) : 'не выбрана'}${s.time ? ', ' + s.time : ''}</dd></div>${s.place ? html`<div><dt>${icon('pin')}Место</dt><dd>${s.place}</dd></div>` : ''}</dl>
+    <dl>${blank ? html`<div><dt>Сумма</dt><dd class="warn">не указана</dd></div>` : html`<div><dt>Сумма</dt><dd>${m.total} ${cur}</dd></div><div><dt>Оплачено</dt><dd class="good">${m.paid} ${cur}</dd></div>${m.left ? html`<div><dt>Осталось</dt><dd class="due">${m.left} ${cur}</dd></div>` : ''}`}</dl></a>`;
+}
 export function listView(d, _, q) {
-  const f = q.get('f') || 'active';
-  const list = alive(d.shoots).filter((s) => (f === 'cancelled' ? s.cancelled : !s.cancelled && (f === 'done' ? s.stage === 'done' : s.stage !== 'done')))
-    .sort((a, b) => (f === 'active' ? 1 : -1) * ((a.date || '9999') < (b.date || '9999') ? -1 : 1));
-  return html`${head('Все съёмки', '', '#/calendar')}
-    <div class="seg">${[['active', 'В работе'], ['done', 'Готовые'], ['cancelled', 'Отменённые']].map(([k, t]) => html`<a href="#/shoots?f=${k}" class="${k === f ? 'on' : ''}">${t}</a>`)}</div>
-    ${list.length ? html`<div class="list">${list.map((s) => shootCard(d, s))}</div>` : empty('Здесь пока пусто.')}`;
+  const today = todayISO(), f = q.get('f') || 'future', live = alive(d.shoots);
+  return html`${head('Съёмки', html`${topRight()}<a class="btn small wide-only" href="#/shoot/new">Новая съёмка</a>`)}
+  <div class="panel filter" data-shoots="${f}"><div class="cols">${field('Поиск', 'q', listFilter.q, { type: 'search', ph: 'Имя, телефон, место, комментарий' })}${select('Вид съёмки', 'type', listFilter.type, [['', 'все виды'], ...typesOf(d).map((t) => [t.id, t.name])])}</div></div>
+  ${tabs(LISTS.map(([k, n]) => [k, n, `#/shoots?f=${k}`, live.filter((s) => inList(s, k, today)).length]), f)}
+  <div id="shoots-list">${shootsList(d, f)}</div>`;
 }
 export function shootView(d, id) {
   const s = byId(d.shoots, id); if (!s) return html`${head('Съёмка', '', '#/calendar')}${empty('Съёмка не найдена.')}`;
   const st = settingsOf(d), c = byId(d.clients, s.clientId), t = byId(d.types, s.typeId), p = byId(d.packages, s.packageId), m = moneyOf(s), i = stageIndex(s.stage);
   const certs = alive(d.certs).filter((x) => certState(x, todayISO()) === 'active');
   const next = STAGES[i + 1], cur = st.currency;
-  return html`${head(c ? c.name : 'Съёмка', html`<a class="link" href="#/shoot/${id}/edit">Изменить</a>`, '#/calendar')}
+  return html`${head(c ? c.name : 'Съёмка', html`<a class="link" href="#/shoot/${id}/edit">Изменить</a>`, '#/shoots')}
   <section class="panel" style="--c:${typeColor(d, s.typeId)}">
     <p class="lead">${s.date ? fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Дата не выбрана'}${s.time ? ', ' + s.time : ''}</p>
-    <p class="sub">${[t && t.name, p && p.name, s.hours && s.hours + ' ч', s.place].filter(Boolean).join(' · ')}</p>
+    <p class="sub">${[t && t.name, p && p.name, s.who && 'Снимается: ' + s.who, s.hours && s.hours + ' ч', s.place].filter(Boolean).join(' · ')}</p>
     <div class="chips">${c ? html`<a class="chip" href="#/client/${c.id}">Карточка клиента</a>` : ''}${contacts(c).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div>
   </section>
   <section class="panel"><div class="row"><h2>${s.cancelled ? 'Отменена' : 'Готовность'}</h2><b class="big">${stageOf(s).pct}%</b></div>
@@ -64,7 +82,7 @@ function scriptPicker(d, s) {
 export const scriptBlock = (title, text) => html`<article class="script"><h3>${title}</h3><p class="msg">${text}</p><button class="btn small ghost" data-act="copy">Скопировать</button></article>`;
 
 export function shootForm(d, id, q) {
-  const s = byId(d.shoots, id) || { typeId: q.get('type') || '', date: q.get('date') || '', clientId: q.get('client') || '', packageId: q.get('pack') || '' };
+  const s = byId(d.shoots, id) || { typeId: q.get('type') || '', date: q.get('date') || '', time: q.get('time') || '', clientId: q.get('client') || '', packageId: q.get('pack') || '' };
   const isNew = !s.id, st = settingsOf(d), c = byId(d.clients, s.clientId), p = byId(d.packages, s.packageId);
   if (isNew && p) Object.assign(s, { typeId: p.typeId, price: p.price, hours: p.hours });
   if (isNew && c) s.discount = loyaltyOf(d, c.id).percent || '';
@@ -72,13 +90,13 @@ export function shootForm(d, id, q) {
   const share = (s.shares || [])[0] || {}, share2 = (s.shares || [])[1] || {};
   return html`${head(isNew ? 'Новая съёмка' : 'Изменить съёмку', '', isNew ? '#/calendar' : `#/shoot/${id}`)}
   <form data-form="shoot" data-id="${s.id || ''}" class="panel">
-    ${clientField(d, 'Клиент', 'client', s.clientId, { required: true })}<p class="hint" id="client-hint"></p>
+    ${clientField(d, 'Клиент', 'client', s.clientId, { required: true })}<p class="hint" id="client-hint"></p>${field('Кто снимается', 'who', s.who, { ph: 'Если не все из карточки' })}
     <div class="two">${field('Дата', 'date', s.date, { type: 'date' })}${field('Время', 'time', s.time, { type: 'time' })}</div><p class="hint warn" id="date-hint" role="status"></p>
     ${select('Вид съёмки', 'typeId', s.typeId, [['', 'Выбрать'], ...typesOf(d).map((t) => [t.id, t.name])])}
     ${select('Пакет', 'packageId', s.packageId, [['', 'Без пакета'], ...alive(d.packages).map((x) => [x.id, `${x.name}${x.price ? `, ${x.price} ${st.currency}` : ''}`])])}
+    <div class="two">${field(`Цена, ${st.currency}`, 'price', s.price, { type: 'number', mode: 'decimal', min: 0 })}${field('Часов', 'hours', s.hours, { type: 'number', mode: 'decimal', min: 0 })}</div>
     ${field('Место', 'place', s.place)}
-    <details ${isNew && !q.get('price') ? '' : 'open'}><summary>Цена и остальное</summary>
-      <div class="two">${field(`Цена, ${st.currency}`, 'price', s.price, { type: 'number', mode: 'decimal', min: 0 })}${field('Часов', 'hours', s.hours, { type: 'number', mode: 'decimal', min: 0 })}</div>
+    <details ${isNew && !q.get('price') ? '' : 'open'}><summary>Скидка, сроки, галерея, доли</summary>
       ${field('Скидка, %', 'discount', s.discount, { type: 'number', mode: 'decimal', min: 0 })}
       ${field('Отдать фото до', 'deadline', s.deadline, { type: 'date' })}<p class="hint">Если пусто, срок: ${st.deliveryDays} ${plural(st.deliveryDays, 'день', 'дня', 'дней')} после съёмки.</p>
       ${field('Ссылка на галерею', 'gallery', s.gallery, { mode: 'url', ph: 'Яндекс Диск, Google Drive' })}${field('Галерея доступна до', 'galleryUntil', s.galleryUntil, { type: 'date' })}

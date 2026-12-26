@@ -5,7 +5,7 @@ import { go, render } from '../../core/router.js';
 import { alive, todayISO, dupCount } from '../../rules/index.js';
 import { settingsView } from './view.js';
 import { tidyTypes } from '../dups/index.js';
-const KEYS = ['prepayPercent', 'deliveryDays', 'deliveryWarn', 'prepDays', 'downloadAfter', 'galleryWarn', 'reviewAfter'];
+const KEYS = ['monthGoal', 'prepayPercent', 'deliveryDays', 'deliveryWarn', 'prepDays', 'downloadAfter', 'galleryWarn', 'reviewAfter'];
 export default {
   routes: { settings: settingsView },
   actions: {
@@ -28,10 +28,14 @@ export default {
       await store.importFile(j, v.password); await tidyTypes(); const n = alive(store.data.shoots).length;
       if (dupCount(store.data)) go('#/dups'); else if (n) go('#/finance'); else render(); toast(`Загружено. Съёмок в базе: ${n}`);
     },
+    // Форма сохраняет только те поля, которые на ней есть.
     async settings(v) {
-      const loyalty = [0, 1, 2].filter((i) => Number(v['from' + i])).map((i) => ({ from: Number(v['from' + i]), percent: Number(v['percent' + i]) || 0 }));
-      await store.save('settings', { id: 'main', currency: v.currency.trim() || 'BYN', loyalty, ...Object.fromEntries(KEYS.map((k) => [k, Number(v[k]) || 0])) }); render(); toast('Сохранено');
+      const r = { id: 'main', ...Object.fromEntries(KEYS.filter((k) => k in v).map((k) => [k, Number(v[k]) || 0])) };
+      if ('currency' in v) r.currency = v.currency.trim() || 'BYN';
+      if ('from0' in v) r.loyalty = [0, 1, 2].filter((i) => Number(v['from' + i])).map((i) => ({ from: Number(v['from' + i]), percent: Number(v['percent' + i]) || 0 }));
+      await store.save('settings', r); render(); toast('Сохранено');
     },
+    async kinds(v) { await store.save('settings', { id: 'main', kindColors: v }); render(); toast('Сохранено'); },
     async types(v) {
       for (const t of alive(store.data.types)) { const name = v['name:' + t.id], color = v['color:' + t.id]; if (name && (name !== t.name || color !== t.color)) await store.save('types', { id: t.id, name, color }); }
       if (v.newName.trim()) await store.save('types', { name: v.newName.trim(), color: v.newColor });

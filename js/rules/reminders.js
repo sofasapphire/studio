@@ -4,7 +4,9 @@ import { atLeast } from './stages.js';
 import { num, moneyOf } from './money.js';
 import { deadlineOf } from './loyalty.js';
 import { addDays, daysBetween, days, fmtDate } from './dates.js';
+import { kindOf } from './tasks.js';
 import { certState, CERT_WARN } from './certs.js';
+import { rhythmOf } from './orgs.js';
 import { promosDue } from './promos.js';
 
 // --- напоминания ---
@@ -46,11 +48,15 @@ export function reminders(d, today) {
   }
   for (const t of alive(d.tasks)) if (!t.done && t.date && t.date <= today) {
     const c = byId(d.clients, t.clientId);
-    out.push({ kind: 'task', level: t.date < today ? 3 : 2, title: t.title + (t.time ? ` в ${t.time}` : ''), name: (c ? c.name : t.promise ? 'Обещание' : 'Моё дело') + (t.date < today ? `, с ${fmtDate(t.date)}` : ''), taskId: t.id });
+    out.push({ kind: 'task', level: t.date < today ? 3 : 2, title: t.title + (t.time ? ` в ${t.time}` : ''), name: (c ? c.name : kindOf(t) === 'personal' ? 'Личное' : t.promise ? 'Обещание' : 'Моё дело') + (t.date < today ? `, с ${fmtDate(t.date)}` : ''), taskId: t.id });
   }
   for (const c of alive(d.certs)) {
     const left = certState(c, today) === 'active' && c.validUntil ? daysBetween(today, c.validUntil) : null;
     if (left !== null && left <= CERT_WARN) out.push({ kind: 'cert', level: 1, certId: c.id, name: (byId(d.clients, c.buyerId) || {}).name || 'Сертификат', title: `Сертификат ${left ? 'закончится через ' + days(left) : 'заканчивается сегодня'}, предложи дату` });
+  }
+  for (const c of alive(d.clients)) if (c.kind === 'org') {
+    const r = rhythmOf(d, c, today);
+    if (r.state === 'late') out.push({ kind: 'org', level: 1, clientId: c.id, name: c.name, title: `Обычно снимаете раз в ${days(r.every)}, прошло ${days(r.since)}. Напиши им` });
   }
   for (const x of promosDue(d, today)) out.push({ kind: 'promo', level: 1, name: x.client.name, clientId: x.client.id, promoId: x.promo.id, title: `${x.promo.name}: ${x.why}` });
   return out.sort((a, b) => b.level - a.level);

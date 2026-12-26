@@ -31,7 +31,7 @@ export function contacts(c) {
 const P = {
   today: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', plus: 'M12 5v14M5 12h14',
   people: 'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6.500M18 14.500c2.300.700 3.500 2.700 3.500 5.500',
-  chat: 'M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z', money: 'M3 6h18v12H3zM12 9.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5M6 9v0M18 15v0', tag: 'M4 4h8l8 8-8 8-8-8zM8 8v0', gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-5 0-5-4-3-4s3 4 3 4c0 0 1-4 3-4s2 4-3 4',
+  chat: 'M4 5h16v11H10l-4 4v-4H4zM8 9h8M8 12h5', gear: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4', camera: 'M4 8h3l2-3h6l2 3h3v11H4zM12 16.500a3.500 3.500 0 100-7 3.500 3.500 0 000 7', pin: 'M12 21c4-5 6-8 6-11a6 6 0 10-12 0c0 3 2 6 6 11zM12 12a2 2 0 100-4 2 2 0 000 4', board: 'M4 4h4v16H4zM10 4h4v10h-4zM16 4h4v13h-4z', money: 'M3 6h18v12H3zM12 9.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5M6 9v0M18 15v0', tag: 'M4 4h8l8 8-8 8-8-8zM8 8v0', gift: 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-5 0-5-4-3-4s3 4 3 4c0 0 1-4 3-4s2 4-3 4',
   star: 'M12 4l2.400 5.200 5.600.600-4.200 3.800 1.200 5.600-5-2.900-5 2.900 1.200-5.600L4 9.800l5.600-.600z', percent: 'M6 18L18 6M7.500 9a1.500 1.500 0 100-3 1.500 1.500 0 000 3M16.500 18a1.500 1.500 0 100-3 1.500 1.500 0 000 3', more: 'M5 12v0M12 12v0M19 12v0',
   back: 'M15 5l-7 7 7 7', next: 'M9 5l7 7-7 7',
 };
@@ -41,5 +41,7 @@ export const field = (label, name, value, o = {}) => html`<label class="field"><
     : html`<input name="${name}" type="${o.type || 'text'}" value="${value ?? ''}" placeholder="${o.ph || ''}" ${o.required ? 'required' : ''} inputmode="${o.mode || ''}" list="${o.list || ''}" autocomplete="${o.ac || 'off'}" step="any" min="${o.min ?? ''}">`}</label>`;
 export const select = (label, name, value, options) => html`<label class="field"><span>${label}</span><select name="${name}">
   ${options.map(([v, t]) => html`<option value="${v}" ${v === (value || '') ? 'selected' : ''}>${t}</option>`)}</select></label>`;
+export const isWide = () => matchMedia('(min-width:900px)').matches;
+export const tabs = (items, now) => html`<div class="seg">${items.map(([k, t, href, n]) => html`<a href="${href}" class="${k === now ? 'on' : ''}">${t}${n == null ? '' : html` <small>${n}</small>`}</a>`)}</div>`;
 export const head = (title, right = '', back) => html`<header class="top">${back ? html`<a class="ib" href="${back}" aria-label="Назад">${icon('back')}</a>` : ''}<h1>${title}</h1><div class="right">${right}</div></header>`;
 export const empty = (text, action = '') => html`<div class="empty"><p>${text}</p>${action}</div>`;

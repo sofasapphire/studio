@@ -26,10 +26,10 @@ export default {
     async 'column-del'(b) { if (columnsOf(store.data).length < 3) { toast('Нужна хотя бы одна обычная колонка'); return; } if (confirm('Удалить колонку? Карточки останутся.')) { await store.remove('columns', b.dataset.id); render(); } },
   },
   forms: {
-    async task(v) { await store.save('tasks', v); render(); toast('Добавлено'); },
+    async task(v) { await store.save('tasks', { ...v, mins: Number(v.mins) || '' }); render(); toast('Добавлено'); },
     async card(v, f) {
       const old = byId(store.data.tasks, f.dataset.id), clientId = await resolveClient(v.client, old && old.clientId), done = isDone(v.columnId);
-      await store.save('tasks', { ...(old && { id: old.id }), title: v.title.trim(), promise: !!v.promise, clientId, shootId: v.shootId, date: v.date, time: v.time, note: v.note, done, ...(!done && { columnId: v.columnId }) }); go('#/board');
+      await store.save('tasks', { ...(old && { id: old.id }), title: v.title.trim(), kind: v.kind, promise: v.kind === 'promise', mins: Number(v.mins) || '', clientId, shootId: v.shootId, date: v.date, time: v.time, note: v.note, done, ...(!done && { columnId: v.columnId }) }); go('#/board');
     },
     async columns(v) {
       const cols = columnsOf(store.data).map((c) => ({ ...c, name: v['name:' + c.id].trim() || c.name })); await saveOrder(cols);

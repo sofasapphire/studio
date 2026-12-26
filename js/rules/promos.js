@@ -17,20 +17,22 @@ const PROMOS = [
 const WINDOW = 14, AGAIN = 300; // сколько дней повод актуален и через сколько можно повторить
 export const promosOf = (d) => withDefaults(PROMOS, d.promos);
 export const TRIGGERS = [['birthday', 'Перед днём рождения'], ['after', 'Через время после съёмки'], ['manual', 'Отправляю вручную']];
-export const fillPromo = (p, client) => (p.text || '').replace(/\{имя\}/gi, client ? client.name : '…').replace(/\{процент\}/gi, `${p.percent || 0}%`).replace(/\{подарок\}/gi, p.gift || '');
+export const fillPromo = (p, client, who) => (p.text || '').replace(/\{имя\}/gi, who || (client ? client.name : '…')).replace(/\{процент\}/gi, `${p.percent || 0}%`).replace(/\{подарок\}/gi, p.gift || '');
 export function nextBirthday(iso, today) {
   const md = iso.slice(5) === '02-29' ? '02-28' : iso.slice(5), y = Number(today.slice(0, 4)), now = `${y}-${md}`;
   return now >= today ? now : `${y + 1}-${md}`;
 }
+// Дни рождения из карточки и у каждого человека внутри пары или семьи.
+export const birthdaysOf = (clients) => clients.flatMap((c) => [...(c.birthday ? [{ c, who: '', birthday: c.birthday }] : []), ...(c.people || []).filter((p) => p.birthday).map((p) => ({ c, who: p.name, birthday: p.birthday }))]);
 export function promosDue(d, today) {
   const out = [], clients = alive(d.clients).filter((c) => !c.noPromo);
-  const add = (promo, client, why) => { const sent = (client.promoSent || {})[promo.id]; if (!(sent && daysBetween(sent, today) < AGAIN)) out.push({ promo, client, why }); };
+  const add = (promo, client, why, who = '') => { const key = promo.id + (who ? ':' + who : ''), sent = (client.promoSent || {})[key]; if (!(sent && daysBetween(sent, today) < AGAIN)) out.push({ promo, client, why, who, key }); };
   let birthdays = false;
   for (const p of promosOf(d)) {
     if (!p.on) continue;
     if (p.trigger === 'birthday') {
       birthdays = true;
-      for (const c of clients) if (c.birthday) { const day = nextBirthday(c.birthday, today), left = daysBetween(today, day); if (left <= (Number(p.beforeDays) || 0)) add(p, c, left ? `${fmtDate(day)}, через ${days(left)}` : 'сегодня'); }
+      for (const { c, who, birthday } of birthdaysOf(clients)) { const day = nextBirthday(birthday, today), left = daysBetween(today, day); if (left <= (Number(p.beforeDays) || 0)) add(p, c, `${who ? who + ', ' : ''}${left ? `${fmtDate(day)}, через ${days(left)}` : 'сегодня'}`, who); }
     }
     if (p.trigger === 'after' && Number(p.afterDays)) for (const s of alive(d.shoots)) {
       if (s.cancelled || !s.date || !atLeast(s, 'shot') || (p.typeId && s.typeId !== p.typeId)) continue;
@@ -38,6 +40,6 @@ export function promosDue(d, today) {
       if (c && late >= 0 && late <= WINDOW && !out.some((x) => x.promo.id === p.id && x.client.id === c.id)) add(p, c, `съёмка была ${fmtDate(s.date, { day: 'numeric', month: 'long', year: 'numeric' })}`);
     }
   }
-  if (!birthdays) for (const c of clients) if (c.birthday && nextBirthday(c.birthday, today) === today) out.push({ promo: { id: '', name: 'День рождения', text: '' }, client: c, why: 'сегодня' });
+  if (!birthdays) for (const c of clients) if (c.birthday && nextBirthday(c.birthday, today) === today) out.push({ promo: { id: '', name: 'День рождения', text: '' }, client: c, why: 'сегодня', who: '', key: '' });
   return out;
 }

@@ -1,10 +1,10 @@
 // Меню: слева на компьютере, снизу на телефоне. Новый раздел — строка в MENU.
 import { html, $, icon } from './ui.js';
 export const MENU = [
-  ['today', 'Сегодня', 'today'], ['calendar', 'Календарь', 'cal'], ['board', 'Задачи', 'board'], ['clients', 'Клиенты', 'people'], ['finance', 'Финансы', 'money'],
+  ['today', 'Сегодня', 'today'], ['calendar', 'Календарь', 'cal'], ['shoots', 'Съёмки', 'camera'], ['board', 'Задачи', 'board'], ['clients', 'Клиенты', 'people'], ['finance', 'Финансы', 'money'],
   ['price', 'Прайс-лист', 'tag'], ['scripts', 'Скрипты', 'chat'], ['certs', 'Сертификаты', 'gift'], ['promos', 'Акции', 'star'], ['calc', 'Калькулятор скидок', 'percent'],
 ];
-const PHONE = ['today', 'calendar', 'clients'];
+const PHONE = ['today', 'calendar', 'shoots'];
 const link = ([id, name, ic], cls = '') => html`<a href="#/${id}" data-nav="${id}" class="${cls}">${icon(ic)}<span>${name}</span></a>`;
 export function drawNav() {
   const nav = $('#nav'); if (nav.innerHTML) return;

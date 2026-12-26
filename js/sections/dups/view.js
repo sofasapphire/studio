@@ -5,7 +5,7 @@ export function dupsView(d) {
   const cl = sameClients(d), { sure, maybe } = sameShoots(d), cur = settingsOf(d).currency;
   const line = (s) => html`<p class="sub"><a class="link" href="#/shoot/${s.id}">${(byId(d.clients, s.clientId) || {}).name || 'Без клиента'}</a> · ${[(byId(d.types, s.typeId) || {}).name, s.time, s.price ? `${s.price} ${cur}` : 'без суммы'].filter(Boolean).join(' · ')}</p>`;
   const types = typesOf(d).map((t) => [t.id, t.name]);
-  return html`${head('Повторы', '', '#/settings')}
+  return html`${head('Повторы', '', '#/settings/data')}
   ${cl.length || sure.length ? html`<section class="panel"><h2>Точные повторы</h2>
     ${cl.map((g) => html`<p>Клиент «${g[0].name}»: ${g.length} карточки</p>`)}
     ${sure.map(([a, b]) => html`<div class="note"><b>${fmtDate(a.date)}</b>${line(a)}${line(b)}</div>`)}

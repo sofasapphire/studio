@@ -3,6 +3,12 @@ import { clientAbout, ownPaid, clientKind, CLIENT_KINDS, norm, alive, todayISO, 
 import { clientTabs } from '../orgs/view.js';
 import { topRight } from '../today/view.js';
 // Фильтр живёт до закрытия приложения: после карточки клиента список остаётся таким же.
+// Откуда пришёл клиент. Вписанное раньше своими словами остаётся в списке отдельным пунктом.
+const SOURCES = ['Instagram', 'Рекомендация', 'Были знакомы', 'Гость с моей съёмки', 'Подарочный сертификат', 'Telegram', 'TikTok', 'Threads', 'ВКонтакте', 'Сайт', 'Поиск в интернете', 'Реклама', 'Коллега-фотограф', 'Организатор или площадка', 'Другое'];
+export function sourceSelect(d, value) {
+  const all = new Map([...SOURCES, ...alive(d.clients).map((c) => c.source), value].filter(Boolean).reverse().map((x) => [norm(x), x])), own = [...all.keys()].filter((k) => !SOURCES.some((x) => norm(x) === k));
+  return html`<select name="source"><option value="">Не указано</option>${[...SOURCES, ...own.map((k) => all.get(k))].map((x) => html`<option value="${x}" ${norm(x) === norm(value) ? 'selected' : ''}>${x}</option>`)}</select>`;
+}
 const START = { k: '', q: '', type: '', last: '', source: '', next: '', from: '', to: '', sort: 'new' };
 export const filter = { ...START };
 export const resetFilter = () => Object.assign(filter, START);
@@ -60,6 +66,6 @@ export function clientForm(d, id, q) {
   ${select('Кто это', 'kind', kind, CLIENT_KINDS)}${field('Имя или название', 'name', c.name, { required: true, ph: 'Лена и Никита' })}${field('Описание для картотеки', 'about', c.about, { ph: 'Например, свадьба в Пуще, рыжий пёс' })}<p class="hint">Если пусто, соберётся из съёмок: вид, место, пометка.</p>${field('Телефон', 'phone', c.phone, { type: 'tel', ph: '+375' })}<div class="two">${field('Telegram', 'telegram', c.telegram, { ph: '@ник' })}${field('Instagram', 'instagram', c.instagram, { ph: '@ник' })}</div>
   <div class="for-group"><h3>Люди в карточке</h3><p class="hint">Пара, семья или контактные лица. Каждого можно выбрать в съёмке отдельно, история и скидка останутся общими.</p>${[0, 1].map(person)}<details ${people.length > 2 ? 'open' : ''}><summary>Ещё люди</summary>${Array.from({ length: PEOPLE - 2 }, (_, i) => person(i + 2))}</details></div>
   <div class="for-org"><h3>Работа с организацией</h3>${field('Условия', 'terms', c.terms, { area: true, ph: 'Цена, как платят, что отдавать' })}${field('Напоминать, если нет съёмок дольше, дней', 'everyDays', c.everyDays, { type: 'number', min: 0 })}<p class="hint">Оставь пустым, и срок посчитается по прошлым съёмкам.</p></div>
-  ${field('Откуда пришёл контакт', 'source', c.source, { ph: 'Рекомендация, Instagram' })}<div class="for-person">${field('День рождения', 'birthday', c.birthday, { type: 'date' })}</div>
+  <label class="field"><span>Откуда пришёл контакт</span>${sourceSelect(d, c.source)}</label><div class="for-person">${field('День рождения', 'birthday', c.birthday, { type: 'date' })}</div>
   ${field('Личная скидка, %', 'discount', c.discount, { type: 'number', mode: 'decimal', min: 0 })}<p class="hint">Если пусто, скидка посчитается по числу съёмок. Организациям она сама не начисляется.</p>${field('Заметки', 'note', c.note, { area: true })}<label class="tick"><input type="checkbox" name="promo" ${c.noPromo ? '' : 'checked'}> Предлагать акции</label><button class="btn">Сохранить</button></form>`;
 }

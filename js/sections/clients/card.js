@@ -2,6 +2,7 @@
 import { html, head, empty, contacts } from '../../core/ui.js';
 import { alive, byId, settingsOf, todayISO, fmtDate, days, daysBetween, nextBirthday, plural, loyaltyOf, moneyOf, ownPaid, clientKind, clientAbout, shootNote, recipientOf, certState, CERT_STATES, atLeast, stageOf, promosOf, fillPromo, scriptsFor, fillScript } from '../../rules/index.js';
 import { scriptBlock, typeColor } from '../shoots/view.js';
+import { sourceSelect } from './view.js';
 import { orgBlock } from '../orgs/view.js';
 const cash = (v) => Math.round(v).toLocaleString('ru-RU'), short = (iso) => (iso ? iso.split('-').reverse().join('.') : '—');
 export const MAX_PEOPLE = 5;
@@ -17,7 +18,7 @@ const saved = html`<span class="sub" data-saved role="status"></span>`;
 function contactPanel(d, c, about) {
   const alone = clientKind(c) === 'person';
   return html`<form data-form="client-quick" data-id="${c.id}" class="panel quick"><div class="row"><h2>Контакты</h2>${saved}</div>
-    ${row('Телефон', 'phone', c.phone, '+375', 'tel')}${row('Instagram', 'instagram', c.instagram, '@ник или ссылка')}${row('Telegram', 'telegram', c.telegram, '@ник или ссылка')}${alone ? row('День рождения', 'birthday', c.birthday, '', 'date') : ''}${row('Откуда', 'source', c.source, 'Рекомендация, Instagram')}
+    ${row('Телефон', 'phone', c.phone, '+375', 'tel')}${row('Instagram', 'instagram', c.instagram, '@ник или ссылка')}${row('Telegram', 'telegram', c.telegram, '@ник или ссылка')}${alone ? row('День рождения', 'birthday', c.birthday, '', 'date') : ''}<label class="crow"><span>Откуда</span>${sourceSelect(d, c.source)}</label>
     ${area('Описание', 'about', c.about, about || 'Чем запомнился клиент', 2)}${area('Заметки', 'note', c.note, 'Пожелания, детали, что учесть', 3)}</form>`;
 }
 function peoplePanels(c, org) {

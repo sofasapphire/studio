@@ -47,4 +47,4 @@
 .year{grid-template-columns:repeat(4,minmax(0,1fr))}.setgrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}.setgrid .panel:first-child{margin-top:0}}
 [data-ref=no] .for-ref{display:none}
 
-.when{margin:-4px 0 10px}.when+.ccard{margin-top:0}.move-to{margin:12px 0}.move-to select{flex:1;min-width:0}.panel .move-to{margin-bottom:0}.sub-text{margin-left:16px;border-top:1px solid var(--line)}.years-list details+details{border-top:1px solid var(--line)}
+.when{margin:-4px 0 10px}.when+.ccard{margin-top:0}.move-to{margin:12px 0}.move-to select{flex:1;min-width:0}.move-to:not([data-fresh=yes]) [name=title]{display:none}.move-to[data-fresh=yes]{flex-wrap:wrap}.move-to[data-fresh=yes] select{flex:1 1 100%}.move-to [name=title]{flex:1;min-width:0}.panel .move-to{margin-bottom:0}.sub-text{margin-left:16px;border-top:1px solid var(--line)}.years-list details+details{border-top:1px solid var(--line)}

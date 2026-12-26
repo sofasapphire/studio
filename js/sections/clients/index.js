@@ -4,7 +4,7 @@ import { $, html, nick } from '../../core/ui.js';
 import { go, render } from '../../core/router.js';
 import { relink } from '../dups/index.js';
 import { findReferrer, clientName } from '../../core/people.js';
-import { byId, clientKind, isReferral, withName } from '../../rules/index.js';
+import { alive, byId, clientKind, isReferral, norm, withName } from '../../rules/index.js';
 import { clientsView, clientForm, clientsList, filter, resetFilter, paging, PAGE } from './view.js';
 import { clientCard, links, refLink, MAX_PEOPLE } from './card.js';
 // Поля карточки сохраняются сами через полсекунды после ввода; экран не перерисовывается, чтобы не сбить курсор.
@@ -53,12 +53,23 @@ async function moveToOrg(id, orgId) {
   if (extra) await store.save('clients', { id: to.id, note: [to.note, `${c.name}: ${extra}`].filter(Boolean).join('\n') });
   await moveAll(c, to, true); return true;
 }
+// Новая организация из карточки клиента. Если в карточке есть контакты, это человек: он становится ответственным. Иначе название уходит только в описание съёмок.
+async function moveToNewOrg(id, title) {
+  const d = store.data, c = byId(d.clients, id); if (!title) throw new Error('Впиши название организации');
+  if (alive(d.clients).some((x) => x.id !== id && clientKind(x) === 'org' && norm(x.name) === norm(title))) throw new Error('Такая организация уже есть. Выбери её в списке');
+  const n = alive(d.shoots).filter((x) => x.clientId === id).length, own = c.phone || c.telegram || c.instagram || c.birthday;
+  if (!confirm(`Создать организацию «${title}» и перенести в неё «${c.name}»? Съёмок перейдёт: ${n}. Отдельной карточки больше не будет.`)) return;
+  const main = own ? [{ id: store.uid(), name: c.name, phone: c.phone || '', nick: c.telegram || '', instagram: c.instagram || '', birthday: c.birthday || '' }] : [];
+  const to = await store.save('clients', { kind: 'org', name: title, people: [...main, ...(c.people || [])], source: c.source || '', referredBy: c.referredBy || '', terms: c.terms || '', note: [c.about, c.note].filter(Boolean).join('\n') });
+  await moveAll(c, to, true);
+}
 export default {
   routes: { clients: clientsView, client: (d, id, q, mode) => (id === 'new' || mode === 'edit' ? clientForm(d, id, q) : clientCard(d, id)) },
   nav: { client: 'clients' },
   input(e, f) {
     if (f && f.dataset.form === 'client-quick') { quickSave(f); return; }
     if (f && f.dataset.form === 'client' && e.target.name === 'source') f.dataset.ref = isReferral(e.target.value) ? 'yes' : 'no';
+    if (f && f.dataset.form === 'client-into' && e.target.name === 'into') { f.dataset.fresh = e.target.value === 'new' ? 'yes' : 'no'; if (e.target.value === 'new') f.title.focus(); }
     if (f && f.dataset.form === 'client' && e.target.name === 'kind') f.dataset.kind = e.target.value;
     if (e.target.closest('[data-clients]')) { filter[e.target.name] = e.target.value; paging.n = PAGE; $('#clients-list').innerHTML = clientsList(store.data); } },
   actions: {
@@ -78,6 +89,7 @@ export default {
   forms: {
     'client-quick'(v, f) { quickSave(f); },
     async 'client-into'(v, f) {
+      if (v.into === 'new') { await moveToNewOrg(f.dataset.id, v.title.trim()); return; }
       const c = byId(store.data.clients, f.dataset.id), to = byId(store.data.clients, v.into); if (!to) throw new Error('Выбери карточку'); if (clientKind(to) === 'org') { await moveToOrg(c.id, to.id); return; };
       if (!confirm(`Добавить «${c.name}» в «${to.name}»? Контакты и съёмки перейдут туда, отдельной карточки больше не будет.`)) return;
       await addInto(to.id, c); await moveAll(c, to);

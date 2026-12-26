@@ -26,7 +26,7 @@ function contactPanel(d, c) {
     ${org ? area('Условия', 'terms', c.terms, 'Цена, как платят, что отдавать', 2) : ''}${c.about ? area('Описание', 'about', c.about, 'Чем запомнился клиент', 2) : ''}${area('Заметки', 'note', c.note, 'Чем запомнились, пожелания, что учесть', 3)}</form>`;
 }
 // Одно поле переноса: клиент уходит в пару или к организации, пара — к организации.
-const movePanel = (d, c) => { const list = groupSelect(d, clientKind(c) === 'person' ? 'В организацию или пару' : 'В организацию', clientKind(c) === 'person' ? ['pair', 'org'] : ['org'], c.id); return list ? html`<form data-form="client-into" data-id="${c.id}" class="inline move-to">${list}<button class="btn small ghost">Перенести</button></form>` : ''; };
+const movePanel = (d, c) => html`<form data-form="client-into" data-id="${c.id}" class="inline move-to">${groupSelect(d, clientKind(c) === 'person' ? 'В организацию или пару' : 'В организацию', clientKind(c) === 'person' ? ['pair', 'org'] : ['org'], c.id, true)}<input name="title" aria-label="Название организации" placeholder="Название организации" autocomplete="off"><button class="btn small ghost">Перенести</button></form>`;
 function peoplePanels(c, kind) {
   // Поля ответственного и двух людей пары видны сразу; человек появится в данных, как только что-то вписано.
   const org = kind === 'org', own = c.people || [], names = /^(\S+) и (\S+)$/.exec(c.name || '') || [], free = [1, 2].map((n) => ({ id: `${c.id}-p${n}`, name: own.length ? '' : names[n], blank: true })).filter((p) => !own.some((x) => x.id === p.id));

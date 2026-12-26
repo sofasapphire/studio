@@ -1,7 +1,6 @@
 import { html, head, icon, empty, select, themeButton } from '../../core/ui.js';
-import { dupCount, reminders, todayISO, fmtDate, atLeast, stageOf, summary, incomeOf, KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, moneyOf, settingsOf, scriptsFor, fillScript, STAGES } from '../../rules/index.js';
+import { dupCount, reminders, todayISO, fmtDate, atLeast, stageOf, summary, incomeOf, KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, moneyOf, settingsOf, scriptsFor, fillScript, STAGES, SHOOT_COLOR } from '../../rules/index.js';
 import { hasRecovery } from '../../core/store.js';
-import { typeColor } from '../shoots/view.js';
 import { camera } from './camera.js';
 
 export const topRight = () => html`<span class="phone"><span data-sync></span><a class="ib" href="#/settings" aria-label="Настройки">${icon('gear')}</a></span>`;
@@ -17,7 +16,7 @@ export function todayView(d) {
   <div class="home">
     <a class="widget camera" href="${goal ? '#/finance' : '#/settings/rules'}"><span class="row"><b>План месяца</b><em>${fmtDate(today, { month: 'long' })}</em></span>${camera()}<span class="row end"><span><strong>${cash(income)} ${cur}</strong><small>${goal ? `из ${cash(goal)} ${cur}` : 'Поставить цель на месяц'}${ahead ? `, впереди ещё ${cash(ahead)}` : ''}</small></span>${goal ? html`<mark>${pct}%</mark>` : ''}</span><i class="bar"><i style="width:${Math.min(100, pct)}%"></i></i></a>
     <section class="widget"><div class="row"><h2>Ближайшие съёмки</h2><a class="link" href="#/shoots">Все съёмки</a></div>
-      ${soon.length ? soon.slice(0, 5).map((s) => html`<a class="line" href="#/shoot/${s.id}" style="--c:${typeColor(d, s.typeId)}"><time>${fmtDate(s.date, { day: 'numeric', month: 'short' })}<small>${s.time || ''}</small></time><span><b>${(byId(d.clients, s.clientId) || {}).name || 'Без клиента'}</b><small>${[(byId(d.types, s.typeId) || {}).name, s.place].filter(Boolean).join(' · ')}</small></span><em>${stageOf(s).name}</em></a>`) : empty('Съёмок впереди пока нет.', html`<a class="btn small" href="#/shoot/new">Новая съёмка</a>`)}</section>
+      ${soon.length ? soon.slice(0, 5).map((s) => html`<a class="line" href="#/shoot/${s.id}" style="--c:${SHOOT_COLOR}"><time>${fmtDate(s.date, { day: 'numeric', month: 'short' })}<small>${s.time || ''}</small></time><span><b>${(byId(d.clients, s.clientId) || {}).name || 'Без клиента'}</b><small>${[(byId(d.types, s.typeId) || {}).name, s.place].filter(Boolean).join(' · ')}</small></span><em>${stageOf(s).name}</em></a>`) : empty('Съёмок впереди пока нет.', html`<a class="btn small" href="#/shoot/new">Новая съёмка</a>`)}</section>
     <section class="widget"><div class="row"><h2>Задачи на сегодня</h2><a class="link" href="#/board">Все задачи</a></div>
       <div class="todos">${tasks.slice(0, 8).map((t) => html`<div class="todo" style="--c:${kindColor(d, kindOf(t))}"><button class="check" data-act="task-done" data-id="${t.id}" aria-label="Готово: ${t.title}"></button><a href="#/task/${t.id}"><b>${t.title}</b><small>${[(byId(d.clients, t.clientId) || {}).name || kindName(kindOf(t)), t.date && t.date < today ? `с ${fmtDate(t.date)}` : ''].filter(Boolean).join(' · ')}</small></a><time>${t.time || ''}</time></div>`)}</div>
       ${tasks.length ? '' : html`<p class="sub">Дел на сегодня нет.</p>`}<details class="add"><summary>Добавить дело или встречу</summary>${taskForm(today)}</details></section>

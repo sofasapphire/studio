@@ -1,12 +1,11 @@
 import { tabs, html, head, field, select, icon, empty, contacts, safeUrl } from '../../core/ui.js';
 import { clientField } from '../../core/people.js';
 import { topRight } from '../today/view.js';
-import { norm, atLeast, certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural } from '../../rules/index.js';
+import { norm, atLeast, certState, todayISO, alive, typesOf, byId, STAGES, stageOf, stageIndex, moneyOf, loyaltyOf, settingsOf, deadlineOf, fmtDate, scriptsFor, fillScript, SCRIPT_STAGES, plural, SHOOT_COLOR } from '../../rules/index.js';
 
-export const typeColor = (d, id) => (byId(d.types, id) || {}).color || '#74718a';
 export function shootCard(d, s) {
   const c = byId(d.clients, s.clientId), t = byId(d.types, s.typeId);
-  return html`<a class="card shoot" href="#/shoot/${s.id}" style="--c:${typeColor(d, s.typeId)}">
+  return html`<a class="card shoot" href="#/shoot/${s.id}" style="--c:${SHOOT_COLOR}">
     <b>${c ? c.name : 'Без клиента'}</b><span class="pct">${s.cancelled ? 'Отмена' : stageOf(s).pct + '%'}</span>
     <span class="sub">${[t && t.name, s.date ? fmtDate(s.date) : 'Без даты', s.time, s.place].filter(Boolean).join(' · ')}</span>
     <i class="bar"><i style="width:${s.cancelled ? 0 : stageOf(s).pct}%"></i></i></a>`;
@@ -25,7 +24,7 @@ export function shootsList(d, tab) {
 }
 function bigCard(d, s, cur) {
   const c = byId(d.clients, s.clientId) || {}, t = byId(d.types, s.typeId), m = moneyOf(s), blank = s.price === '' || s.price == null;
-  return html`<a class="bigcard" href="#/shoot/${s.id}" style="--c:${typeColor(d, s.typeId)}"><span class="row"><b>${c.name || 'Без клиента'}</b><em>${s.cancelled ? 'Отмена' : stageOf(s).name}</em></span><span class="tags">${t ? html`<i>${t.name}</i>` : ''}${s.who ? html`<i>${s.who}</i>` : ''}${s.hours ? html`<i>${s.hours} ч</i>` : ''}</span>
+  return html`<a class="bigcard" href="#/shoot/${s.id}" style="--c:${SHOOT_COLOR}"><span class="row"><b>${c.name || 'Без клиента'}</b><em>${s.cancelled ? 'Отмена' : stageOf(s).name}</em></span><span class="tags">${t ? html`<i>${t.name}</i>` : ''}${s.who ? html`<i>${s.who}</i>` : ''}${s.hours ? html`<i>${s.hours} ч</i>` : ''}</span>
     <dl><div><dt>${icon('cal')}Дата</dt><dd>${s.date ? fmtDate(s.date, { day: 'numeric', month: 'long', weekday: 'short' }) : 'не выбрана'}${s.time ? ', ' + s.time : ''}</dd></div>${s.place ? html`<div><dt>${icon('pin')}Место</dt><dd>${s.place}</dd></div>` : ''}</dl>
     <dl>${blank ? html`<div><dt>Сумма</dt><dd class="warn">не указана</dd></div>` : html`<div><dt>Сумма</dt><dd>${m.total} ${cur}</dd></div><div><dt>Оплачено</dt><dd class="good">${m.paid} ${cur}</dd></div>${m.left ? html`<div><dt>Осталось</dt><dd class="due">${m.left} ${cur}</dd></div>` : ''}`}</dl></a>`;
 }
@@ -42,7 +41,7 @@ export function shootView(d, id) {
   const certs = alive(d.certs).filter((x) => certState(x, todayISO()) === 'active');
   const next = STAGES[i + 1], cur = st.currency;
   return html`${head(c ? c.name : 'Съёмка', html`<a class="link" href="#/shoot/${id}/edit">Изменить</a>`, '#/shoots')}
-  <section class="panel" style="--c:${typeColor(d, s.typeId)}">
+  <section class="panel" style="--c:${SHOOT_COLOR}">
     <p class="lead">${s.date ? fmtDate(s.date, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Дата не выбрана'}${s.time ? ', ' + s.time : ''}</p>
     <p class="sub">${[t && t.name, p && p.name, s.who && 'Снимается: ' + s.who, s.hours && s.hours + ' ч', s.place].filter(Boolean).join(' · ')}</p>
     <div class="chips">${c ? html`<a class="chip" href="#/client/${c.id}">Карточка клиента</a>` : ''}${contacts(c).map(([n, u]) => html`<a class="chip" href="${u}" target="_blank" rel="noopener">${n}</a>`)}</div>

@@ -1,8 +1,8 @@
 import { html, head, select, empty } from '../../core/ui.js';
 import { clientName } from '../../core/people.js';
-import { typesOf, byId, settingsOf, todayISO, plural, incomeOf, summary, groupBy, CERT_TYPE, fmtDate, shootNote } from '../../rules/index.js';
+import { typesOf, byId, settingsOf, todayISO, plural, incomeOf, summary, groupBy, CERT_TYPE, fmtDate, shootNote, SHOOT_COLOR } from '../../rules/index.js';
 import { topRight } from '../today/view.js';
-import { shootCard, typeColor } from '../shoots/view.js';
+import { shootCard } from '../shoots/view.js';
 const cash = (v) => Math.round(v).toLocaleString('ru-RU'), word = (n) => `${n} ${plural(n, 'съёмка', 'съёмки', 'съёмок')}`;
 const MONTHS = Array.from({ length: 12 }, (_, i) => { const s = new Date(Date.UTC(2026, i, 1)).toLocaleDateString('ru-RU', { month: 'long', timeZone: 'UTC' }); return s[0].toUpperCase() + s.slice(1); });
 const pad = (n) => String(n).padStart(2, '0');
@@ -12,7 +12,7 @@ function shootsOf(d, list, title, close, withYear, cur) {
   const day = (iso) => fmtDate(iso, { day: 'numeric', month: 'short' }), rows = [...list].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)), n = rows.filter((x) => x.shoot).length, sold = rows.length - n;
   return html`<section class="panel" id="fin-list"><div class="row"><h2>${title}</h2><a class="link" href="${close}">Закрыть</a></div><p class="sub">${[n && word(n), sold && `продано сертификатов: ${sold}`].filter(Boolean).join(', ')}</p>
   ${rows.map(({ shoot: s, cert: c, date, sum }) => { const blank = s && (s.price === '' || s.price == null), gift = s && (s.payments || []).some((p) => p.certId);
-    return html`<a class="line" href="${s ? `#/shoot/${s.id}` : `#/cert/${c.id}`}" style="--c:${s ? typeColor(d, s.typeId) : '#a4a6d4'}"><time>${day(date)}${withYear ? html`<small>${date.slice(0, 4)}</small>` : ''}</time><span><b>${clientName(d, s ? s.clientId : c.buyerId) || (s ? 'Без клиента' : 'Покупатель не указан')}</b><small class="kindline"><i></i>${s ? [(byId(d.types, s.typeId) || { name: 'Вид не указан' }).name, shootNote(s), s.place].filter(Boolean).join(' · ') : 'Продажа сертификата'}</small></span><em>${blank ? 'без суммы' : gift && !sum ? 'сертификат' : `${cash(sum)} ${cur}`}</em></a>`; })}</section>`;
+    return html`<a class="line" href="${s ? `#/shoot/${s.id}` : `#/cert/${c.id}`}" style="--c:${s ? SHOOT_COLOR : '#a4a6d4'}"><time>${day(date)}${withYear ? html`<small>${date.slice(0, 4)}</small>` : ''}</time><span><b>${clientName(d, s ? s.clientId : c.buyerId) || (s ? 'Без клиента' : 'Покупатель не указан')}</b><small class="kindline"><i></i>${s ? [(byId(d.types, s.typeId) || { name: 'Вид не указан' }).name, shootNote(s), s.place].filter(Boolean).join(' · ') : 'Продажа сертификата'}</small></span><em>${blank ? 'без суммы' : gift && !sum ? 'сертификат' : `${cash(sum)} ${cur}`}</em></a>`; })}</section>`;
 }
 export function financeView(d, _, q) {
   const today = todayISO(), cur = settingsOf(d).currency, all = incomeOf(d, today), years = [...new Set([today.slice(0, 4), ...all.map((x) => x.date.slice(0, 4))])].sort().reverse();

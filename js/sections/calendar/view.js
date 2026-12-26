@@ -1,6 +1,6 @@
 // Календарь: месяц, неделя, день, год. Адрес: #/calendar?v=вид&d=дата&f=фильтр.
 import { html, head, icon, empty, isWide, tabs } from '../../core/ui.js';
-import { alive, todayISO, fmtDate, addDays, atLeast, plural, eventsOf, busy, lanes, FILTERS, KINDS, kindColor, typesOf } from '../../rules/index.js';
+import { alive, todayISO, fmtDate, addDays, atLeast, plural, eventsOf, busy, lanes, FILTERS, KINDS, kindColor, SHOOT_COLOR } from '../../rules/index.js';
 import { topRight } from '../today/view.js';
 const pad = (n) => String(n).padStart(2, '0'), WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 const weekday = (iso) => (new Date(iso + 'T00:00:00Z').getUTCDay() + 6) % 7;
@@ -24,7 +24,7 @@ export function calendarView(d, _, q) {
     ${tabs([['day', 'День'], ['week', wide ? 'Неделя' : '3 дня'], ['month', 'Месяц'], ['year', 'Год']].map(([k, t]) => [k, t, url({ v: k })]), v)}
     ${v === 'year' ? '' : tabs(FILTERS.map(([k, t]) => [k, t, url({ f: k })]), f)}</div>
   ${body({ d, today, wide, v, f, day, picked, url, start: v === 'week' ? start : day, span: v === 'week' ? span : 1 })}
-  <details class="legend"><summary>Подсказка по цветам</summary><p>${typesOf(d).map((t) => html`<span><i style="background:${t.color}"></i>${t.name}</span>`)}</p><p>${KINDS.map(([k, n]) => html`<span><i class="soft" style="--c:${kindColor(d, k)}"></i>${n}</span>`)}</p><p class="hint">Съёмки закрашены целиком, у дел цветная полоска слева. Цвета меняются в <a class="link" href="#/settings/types">настройках</a>.</p></details>`;
+  <details class="legend"><summary>Подсказка по цветам</summary><p><span><i style="background:${SHOOT_COLOR}"></i>Съёмка</span>${KINDS.map(([k, n]) => html`<span><i class="soft" style="--c:${kindColor(d, k)}"></i>${n}</span>`)}</p><p class="hint">Съёмки закрашены целиком, у дел цветная полоска слева. Цвета дел меняются в <a class="link" href="#/settings/types">настройках</a>.</p></details>`;
 }
 function monthGrid({ d, today, wide, f, day, picked, url }) {
   const first = day.slice(0, 7) + '-01', from = addDays(first, -weekday(first)), last = monthEnd(first), weeks = Math.ceil((weekday(first) + Number(last.slice(8))) / 7), all = eventsOf(d, from, addDays(from, weeks * 7 - 1), f), on = (iso) => all.filter((e) => e.date === iso);

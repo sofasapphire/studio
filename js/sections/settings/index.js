@@ -37,8 +37,8 @@ export default {
     },
     async kinds(v) { await store.save('settings', { id: 'main', kindColors: v }); render(); toast('Сохранено'); },
     async types(v) {
-      for (const t of alive(store.data.types)) { const name = v['name:' + t.id], color = v['color:' + t.id]; if (name && (name !== t.name || color !== t.color)) await store.save('types', { id: t.id, name, color }); }
-      if (v.newName.trim()) await store.save('types', { name: v.newName.trim(), color: v.newColor }); await tidyTypes();
+      for (const t of alive(store.data.types)) { const name = v['name:' + t.id]; if (name && name !== t.name) await store.save('types', { id: t.id, name }); }
+      if (v.newName.trim()) await store.save('types', { name: v.newName.trim() }); await tidyTypes();
       render(); toast('Сохранено');
     },
   },

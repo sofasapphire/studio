@@ -1,5 +1,5 @@
 // События календаря: съёмки и дела одним списком, время в минутах от начала дня.
-import { alive, byId } from './records.js';
+import { alive, byId, SHOOT_COLOR } from './records.js';
 import { num } from './money.js';
 import { kindOf, kindColor } from './tasks.js';
 const mins = (t) => (t ? Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) : null);
@@ -8,7 +8,7 @@ export function eventsOf(d, from, to, filter = 'all') {
   const inside = (x) => x.date && x.date >= from && x.date <= to, out = [];
   if (filter === 'all' || filter === 'shoots') for (const s of alive(d.shoots)) if (!s.cancelled && inside(s)) {
     const t = byId(d.types, s.typeId);
-    out.push({ id: s.id, shoot: s, date: s.date, time: s.time || '', start: mins(s.time), len: (num(s.hours) || 1) * 60, known: num(s.hours) > 0, title: (byId(d.clients, s.clientId) || {}).name || 'Съёмка', sub: t ? t.name : '', color: t ? t.color : '#74718a', href: `#/shoot/${s.id}`, group: 'Съёмки' });
+    out.push({ id: s.id, shoot: s, date: s.date, time: s.time || '', start: mins(s.time), len: (num(s.hours) || 1) * 60, known: num(s.hours) > 0, title: (byId(d.clients, s.clientId) || {}).name || 'Съёмка', sub: t ? t.name : '', color: SHOOT_COLOR, href: `#/shoot/${s.id}`, group: 'Съёмки' });
   }
   if (filter !== 'shoots') for (const t of alive(d.tasks)) if (inside(t) && (filter === 'all' || kindOf(t) === filter)) {
     out.push({ id: t.id, task: t, date: t.date, time: t.time || '', start: mins(t.time), len: num(t.mins) || 30, known: num(t.mins) > 0, title: t.title, sub: (byId(d.clients, t.clientId) || {}).name || '', color: kindColor(d, kindOf(t)), href: `#/task/${t.id}`, group: kindOf(t) === 'personal' ? 'Личное' : 'Дела', done: !!t.done });

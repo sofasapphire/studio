@@ -1,8 +1,7 @@
 import { tabs, html, head, field, select, empty, icon } from '../../core/ui.js';
 import { clientField, clientName } from '../../core/people.js';
-import { KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, columnsOf, cardsOf, columnOf, STAGES, todayISO, fmtDate, settingsOf, deadlineOf, atLeast } from '../../rules/index.js';
+import { KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, columnsOf, cardsOf, columnOf, STAGES, todayISO, fmtDate, settingsOf, deadlineOf, atLeast, SHOOT_COLOR } from '../../rules/index.js';
 import { topRight } from '../today/view.js';
-import { typeColor } from '../shoots/view.js';
 const dur = (m) => (m < 60 ? `${m} мин` : `${String(m / 60).replace('.', ',')} ч`);
 const mover = (id, act, now, options) => html`<select class="move" data-move="${act}" data-id="${id}" aria-label="Переместить">${options.map(([v, n]) => html`<option value="${v}" ${v === now ? 'selected' : ''}>${n}</option>`)}</select>`;
 const column = (id, act, name, cards) => html`<section class="col" data-drop="${act}" data-col="${id}"><h2>${name}<small>${cards.length}</small></h2>${cards}</section>`;
@@ -23,7 +22,7 @@ function shootColumns(d, today) {
   const st = settingsOf(d), options = STAGES.map((x) => [x.id, x.name]), open = alive(d.shoots).filter((s) => !s.cancelled && s.stage !== 'done').sort((a, b) => ((a.date || '9999') < (b.date || '9999') ? -1 : 1));
   return STAGES.filter((x) => x.id !== 'done').map((x) => column(x.id, 'stage', x.name, open.filter((s) => (s.stage || 'lead') === x.id).map((s) => {
     const due = atLeast(s, 'shot') && !atLeast(s, 'delivered') ? deadlineOf(s, st) : '';
-    return html`<article class="card shoot" draggable="true" data-card="${s.id}" style="--c:${typeColor(d, s.typeId)}"><a href="#/shoot/${s.id}"><b>${clientName(d, s.clientId) || 'Без клиента'}</b></a><p class="sub">${s.date ? fmtDate(s.date) : 'Без даты'}</p>
+    return html`<article class="card shoot" draggable="true" data-card="${s.id}" style="--c:${SHOOT_COLOR}"><a href="#/shoot/${s.id}"><b>${clientName(d, s.clientId) || 'Без клиента'}</b></a><p class="sub">${s.date ? fmtDate(s.date) : 'Без даты'}</p>
       ${due ? html`<p class="sub ${due < today ? 'warn' : ''}">Отдать до ${fmtDate(due)}</p>` : ''}${mover(s.id, 'stage', x.id, options)}</article>`;
   })));
 }

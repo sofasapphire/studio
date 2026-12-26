@@ -1,7 +1,7 @@
 // Карточка клиента: сводка, контакты (правятся на месте и сохраняются сами), история, сертификаты, тексты.
 import { html, head, empty, contacts } from '../../core/ui.js';
-import { alive, byId, settingsOf, todayISO, fmtDate, days, daysBetween, nextBirthday, plural, loyaltyOf, moneyOf, ownPaid, clientKind, clientTypes, shootNote, recipientOf, certState, CERT_STATES, atLeast, stageOf, promosOf, fillPromo, scriptsFor, fillScript } from '../../rules/index.js';
-import { scriptBlock, typeColor } from '../shoots/view.js';
+import { alive, byId, settingsOf, todayISO, fmtDate, days, daysBetween, nextBirthday, plural, loyaltyOf, moneyOf, ownPaid, clientKind, clientTypes, shootNote, recipientOf, certState, CERT_STATES, atLeast, stageOf, promosOf, fillPromo, scriptsFor, fillScript, SHOOT_COLOR } from '../../rules/index.js';
+import { scriptBlock } from '../shoots/view.js';
 import { sourceSelect, groupSelect } from './view.js';
 import { orgBlock } from '../orgs/view.js';
 const cash = (v) => Math.round(v).toLocaleString('ru-RU'), short = (iso) => (iso ? iso.split('-').reverse().join('.') : '—');
@@ -29,7 +29,7 @@ function peoplePanels(c, org) {
   ${people.length < MAX_PEOPLE && (own.length || !org) ? html`<button class="btn small ghost" data-act="person-add" data-id="${c.id}">${org ? 'Добавить ещё человека' : 'Добавить человека: пара, семья'}</button>` : ''}`;
 }
 const history = (d, shoots, cur) => (shoots.length ? shoots.map((s) => { const m = moneyOf(s), blank = s.price === '' || s.price == null;
-  return html`<a class="line" href="#/shoot/${s.id}" style="--c:${typeColor(d, s.typeId)}"><time>${s.date ? fmtDate(s.date, { day: 'numeric', month: 'short' }) : 'Без даты'}<small>${s.date ? s.date.slice(0, 4) : ''}</small></time><span><b class="kindline"><i></i>${(byId(d.types, s.typeId) || { name: 'Вид не указан' }).name}</b><small>${[shootNote(s), s.place, s.cancelled ? 'Отменена' : atLeast(s, 'done') ? '' : stageOf(s).name, !blank && !s.cancelled && m.left ? `осталось оплатить ${cash(m.left)} ${cur}` : ''].filter(Boolean).join(' · ')}</small></span><em>${blank ? 'без суммы' : `${cash(m.total)} ${cur}`}</em></a>`; }) : empty('Съёмок ещё не было.'));
+  return html`<a class="line" href="#/shoot/${s.id}" style="--c:${SHOOT_COLOR}"><time>${s.date ? fmtDate(s.date, { day: 'numeric', month: 'short' }) : 'Без даты'}<small>${s.date ? s.date.slice(0, 4) : ''}</small></time><span><b class="kindline"><i></i>${(byId(d.types, s.typeId) || { name: 'Вид не указан' }).name}</b><small>${[shootNote(s), s.place, s.cancelled ? 'Отменена' : atLeast(s, 'done') ? '' : stageOf(s).name, !blank && !s.cancelled && m.left ? `осталось оплатить ${cash(m.left)} ${cur}` : ''].filter(Boolean).join(' · ')}</small></span><em>${blank ? 'без суммы' : `${cash(m.total)} ${cur}`}</em></a>`; }) : empty('Съёмок ещё не было.'));
 export function clientCard(d, id) {
   const c = byId(d.clients, id); if (!c) return html`${head('Клиент', '', '#/clients')}${empty('Клиент не найден.')}`;
   const today = todayISO(), st = settingsOf(d), cur = st.currency, l = loyaltyOf(d, id), org = clientKind(c) === 'org', shoots = alive(d.shoots).filter((s) => s.clientId === id).sort((a, b) => ((a.date || '9') < (b.date || '9') ? 1 : -1)), live = shoots.filter((s) => !s.cancelled);

@@ -1,7 +1,7 @@
 // Хранилище: данные в памяти, зашифрованная копия на устройстве и в закрытом репозитории.
 import { newHeader, deriveKey, seal, open, toB64, fromB64 } from './crypto.js';
 import { checkRepo, readFile, writeFile } from './github.js';
-import { planChanges, emptyData, merge, alive, norm, todayISO, COLLECTIONS } from '../rules/index.js';
+import { planChanges, plannedTasks, emptyData, merge, alive, norm, todayISO, COLLECTIONS } from '../rules/index.js';
 
 const FILE = 'data.enc.json', PLAN = 'content.json';
 const idb = new Promise((ok, no) => {
@@ -115,11 +115,12 @@ async function cycle(attempt = 0) {
   }
   if (version !== started) return cycle(0);
 }
-// Контент-план лежит рядом с данными отдельным файлом: его готовит Claude после согласования. Читаем после объединения, чтобы не затереть отметки с другого устройства.
+// Контент-план и задачи от Claude лежат рядом с данными отдельным файлом: их готовит Claude после согласования. Читаем после объединения, чтобы не затереть отметки с другого устройства.
 async function pullPlan() {
   let plan; try { plan = await readFile(conn, PLAN); } catch (e) { if (e instanceof SyntaxError) { console.warn('Контент-план не прочитан', e.message); return; } throw e; }
-  const list = plan ? planChanges(data, plan.json) : []; if (!list.length) return;
+  const list = plan ? planChanges(data, plan.json) : [], tasks = plan ? plannedTasks(data, plan.json) : []; if (!list.length && !tasks.length) return;
   for (const r of list) await save('content', r);
+  for (const t of tasks) await save('tasks', t);
   await cycle(); onChange('data');
 }
 export function syncNow() {

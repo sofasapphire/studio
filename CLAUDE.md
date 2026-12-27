@@ -29,6 +29,7 @@
 | Скрипты по этапам, стандартные тексты | `js/rules/scripts.js`, `js/sections/scripts/` |
 | Карточка клиента, поля с автосохранением | `js/sections/clients/card.js`, `quickSave` в `index.js` |
 | Виды съёмок клиента и пометка к съёмке одной строкой | `js/rules/about.js` |
+| Задачи от Claude: поле `tasks` в `content.json` закрытого репозитория, добавляются один раз | `plannedTasks` в `js/rules/tasks.js`, `pullPlan` в `js/core/store.js` |
 | Повторы | `js/rules/dups.js` |
 | Виды и цвета дел, длительность | `js/rules/tasks.js` |
 | События календаря, занятость, пересечения | `js/rules/agenda.js` |

@@ -1,6 +1,6 @@
 import { tabs, html, head, field, select, empty, icon, HUES } from '../../core/ui.js';
 import { clientField, clientName } from '../../core/people.js';
-import { KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, columnsOf, boardCards, columnOf, dueOf, dueColumns, duePill, norm, CONTENT_COLOR, STAGES, todayISO, fmtDate, settingsOf, deadlineOf, atLeast, SHOOT_COLOR } from '../../rules/index.js';
+import { KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, columnsOf, boardCards, columnOf, dueOf, dueColumns, duePill, norm, CONTENT_COLOR, STAGES, todayISO, fmtDate, plural, settingsOf, deadlineOf, atLeast, SHOOT_COLOR } from '../../rules/index.js';
 import { chatBox, chatOpen } from '../../core/chat.js';
 import { topRight } from '../today/view.js';
 const dur = (m) => (m < 60 ? `${m} мин` : `${String(m / 60).replace('.', ',')} ч`);
@@ -14,8 +14,8 @@ export function boardView(d, tab, view, find) {
   const body = shoots ? html`<div class="board">${shootColumns(d, today)}</div>` : view === 'list' ? taskList(d, cards, cols, today)
     : html`<div class="board">${view === 'due' ? dueColumns(today).map(([id, name]) => column({ id, act: 'due', name, hue: DUE_HUE[id], add: add && !['late', 'done'].includes(id), cards: last(cards.filter((c) => dueOf(c, today) === id), id === 'done').map((c) => taskTile(d, c, today)) }))
       : cols.filter((c) => !content || c.id !== 'c-promise' || cards.some((x) => x.col === c.id)).map((c, i) => column({ id: c.id, act: 'task', name: c.name, hue: c.done ? DONE : HUES[i % HUES.length], add: add && !c.done, edit: true, cards: last(cards.filter((t) => t.col === c.id), c.done).map((t) => taskTile(d, t, today)) }))}${view === 'board' ? html`<section class="col newcol"><button type="button" class="btn small ghost" data-act="col-new">+ Новая стадия</button></section>` : ''}</div>`;
-  return html`${head('Задачи', html`${topRight()}${shoots ? '' : html`<a class="btn small" href="${content ? '#/post/new' : `#/task/new${now === 'personal' ? '?kind=personal' : ''}`}">Создать</a>`}`)}
-  <div class="tbar">${shoots ? '' : tabs(VIEWS.map(([k, n]) => [k, n, `#/board${path}?v=${k}`]), view)}<input type="search" data-find value="${find}" placeholder="Поиск по задачам" aria-label="Поиск по задачам">${!shoots && view !== 'due' ? html`<a class="btn small ghost" href="#/columns">Настроить стадии</a>${view === 'board' ? html`<button type="button" class="btn small ghost" data-act="col-new">+ Стадия</button>` : ''}` : ''}${late ? html`<a class="late" href="#/board${path}?v=due">Просрочены <b>${late}</b></a>` : ''}</div>
+  return html`${head('Задачи', html`${topRight()}${shoots ? '' : html`<a class="btn small" href="${content ? '#/post/new' : `#/task/new${now === 'personal' ? '?kind=personal' : ''}`}">Создать</a><a class="ib setup" href="#/columns" aria-label="Настроить стадии" title="Настроить стадии">${icon('gear')}</a>`}`)}
+  <div class="tbar">${shoots ? '' : tabs(VIEWS.map(([k, n]) => [k, n, `#/board${path}?v=${k}`]), view)}<input type="search" data-find value="${find}" placeholder="Поиск по задачам" aria-label="Поиск по задачам">${!shoots && view !== 'due' ? html`${view === 'board' ? html`<button type="button" class="btn small ghost" data-act="col-new">+ Стадия</button>` : ''}` : ''}${late ? html`<a class="late" href="#/board${path}?v=due">Просрочены <b>${late}</b></a>` : ''}</div>
   <div class="chips scroll tkinds">${KINDTABS.map(([k, n, p]) => html`<a class="chip ${k === now ? 'on' : ''}" href="#/board${p}">${n}</a>`)}</div>
   ${cards.some((c) => c.kind === 'content') && !content ? html`<p class="hint">Контент здесь на две недели вперёд. <a class="link" href="#/board/content">Весь план</a></p>` : ''}${body}`;
 }
@@ -77,10 +77,12 @@ export function taskForm(d, q) {
   <div class="two">${field('Крайний срок', 'date', t.date, { type: 'date' })}${field('Время', 'time', t.time, { type: 'time' })}</div>${select('Сколько займёт', 'mins', String(t.mins || ''), DURATIONS)}${select('Стадия', 'columnId', '', [['', 'Сама подберётся'], ...cols.map((c) => [c.id, c.name])])}
   <button class="btn">Создать</button></form>`;
 }
+// Страница стадий: порядок меняется за точки слева, название сохраняется само.
 export function columnsView(d) {
-  const cols = columnsOf(d);
-  return html`${head('Стадии задач', '', '#/board')}<form data-form="columns" class="panel">${cols.map((c, i) => html`<div class="type"><input name="name:${c.id}" value="${c.name}" required aria-label="Название стадии">
-    <button type="button" class="ib" data-act="column-move" data-id="${c.id}" data-by="-1" ${i ? '' : 'disabled'} aria-label="Левее">${icon('back')}</button><button type="button" class="ib" data-act="column-move" data-id="${c.id}" data-by="1" ${i < cols.length - 1 ? '' : 'disabled'} aria-label="Правее">${icon('next')}</button>
-    ${c.done ? html`<span class="sub">для готовых</span>` : html`<button type="button" class="link danger" data-act="column-del" data-id="${c.id}">Удалить</button>`}</div>`)}
-  <div class="type"><input name="newName" placeholder="Новая стадия" aria-label="Новая стадия"></div><button class="btn">Сохранить</button></form><p class="hint">Стадия — это колонка канбана. Если её удалить, карточки перейдут в другую и не пропадут.</p>`;
+  const cols = columnsOf(d), cards = boardCards(d, cols, 'all', todayISO());
+  const row = (c, i) => { const n = cards.filter((x) => x.col === c.id).length; return html`<li class="stage" data-stage="${c.id}" style="--h:${c.done ? DONE : HUES[i % HUES.length]}"><button type="button" class="grip" data-grip aria-label="Передвинуть стадию «${c.name}»: потяни или нажми стрелку вверх или вниз"><i></i></button>
+    <input data-stage-name="${c.id}" value="${c.name}" aria-label="Название стадии" autocomplete="off" enterkeyhint="done"><small>${c.done ? 'готовые' : n ? `${n} ${plural(n, 'задача', 'задачи', 'задач')}` : 'пусто'}</small>
+    ${c.done ? html`<span class="ib"></span>` : html`<button type="button" class="ib" data-act="column-del" data-id="${c.id}" aria-label="Удалить стадию «${c.name}»" title="Удалить">${icon('trash')}</button>`}</li>`; };
+  return html`${head('Стадии задач', '', '#/board')}<div class="stagebox"><p class="hint">Порядок меняется за точки слева, название — нажатием. Всё сохраняется само.</p><ol class="stages">${cols.map(row)}</ol>
+  <form data-form="col-new" class="stageadd"><input name="name" required placeholder="Новая стадия" aria-label="Название новой стадии" autocomplete="off"><button class="btn small">Добавить</button></form></div>`;
 }

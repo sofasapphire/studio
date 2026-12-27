@@ -44,13 +44,34 @@ function talkOf(key) {
   const [id, step] = key.replace(/^(content|shoot):/, '').split('/'), col = key.startsWith('content:') ? 'content' : key.startsWith('shoot:') ? 'shoots' : 'tasks';
   return { col, rec: byId(store.data[col], id), step };
 }
-async function saveOrder(cols) { for (const [i, c] of cols.entries()) await store.save('columns', { id: c.id, name: c.name, done: !!c.done, order: i + 1 }); }
+async function saveOrder(cols) { for (const [i, c] of cols.entries()) await store.save('columns', { id: c.id, order: i + 1 }); }
+const taken = (name, id) => columnsOf(store.data).some((c) => c.id !== id && norm(c.name) === norm(name));
 // Новая стадия встаёт перед «Готово».
 async function addColumn(name) {
-  const cols = columnsOf(store.data); if (cols.some((c) => norm(c.name) === norm(name))) throw new Error('Такая стадия уже есть');
-  const at = cols.findIndex((c) => c.done); cols.splice(at < 0 ? cols.length : at, 0, { id: store.uid(), name }); await saveOrder(cols);
+  if (taken(name)) throw new Error('Такая стадия уже есть');
+  const cols = columnsOf(store.data), at = cols.findIndex((c) => c.done), c = await store.save('columns', { name, order: 99 }); cols.splice(at < 0 ? cols.length : at, 0, c); await saveOrder(cols);
 }
 const openEdit = (id) => { const b = $(`[data-act=col-edit][data-id="${id}"]`); if (b) b.closest('h2').insertAdjacentHTML('afterend', columnEdit(store.data, id)); return b; };
+// Страница стадий: название сохраняется при выходе из поля, строка переносится пальцем, мышкой или стрелками.
+document.addEventListener('change', async (e) => {
+  const i = e.target, id = i.dataset && i.dataset.stageName; if (!id) return;
+  const was = byId(columnsOf(store.data), id).name, name = i.value.trim(), bad = !name ? 'Название не может быть пустым' : taken(name, id) ? 'Такая стадия уже есть' : '';
+  if (bad) { i.value = was; toast(bad); return; } i.value = name; if (name !== was) { await store.save('columns', { id, name }); toast('Сохранено'); }
+});
+const stageOrder = async () => { const cols = columnsOf(store.data); await saveOrder([...document.querySelectorAll('[data-stage]')].map((x) => byId(cols, x.dataset.stage))); render(); };
+document.addEventListener('keydown', async (e) => {
+  if (e.key === 'Enter' && e.target.matches('[data-stage-name]')) { e.target.blur(); return; }
+  const by = { ArrowUp: -1, ArrowDown: 1 }[e.key], g = by && e.target.closest('[data-grip]'); if (!g) return; e.preventDefault();
+  const row = g.closest('[data-stage]'), to = by < 0 ? row.previousElementSibling : row.nextElementSibling; if (!to) return;
+  if (by < 0) to.before(row); else to.after(row); await stageOrder(); $(`[data-stage="${row.dataset.stage}"] [data-grip]`).focus();
+});
+document.addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('[data-grip]'); if (!g || e.button) return; e.preventDefault(); if (document.activeElement) document.activeElement.blur();
+  const row = g.closest('[data-stage]'), list = row.parentElement, ids = () => [...list.children].map((x) => x.dataset.stage).join(), was = ids(); g.setPointerCapture(e.pointerId); row.classList.add('moving');
+  const onMove = (m) => { const prev = row.previousElementSibling, next = row.nextElementSibling, mid = (x) => { const r = x.getBoundingClientRect(); return r.top + r.height / 2; }; if (prev && m.clientY < mid(prev)) prev.before(row); else if (next && m.clientY > mid(next)) next.after(row); };
+  const end = () => { document.removeEventListener('pointermove', onMove); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end); row.classList.remove('moving'); if (ids() !== was) stageOrder(); };
+  document.addEventListener('pointermove', onMove); document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
+});
 // Доска или список: последний выбор запоминается на устройстве.
 function viewOf(q) { const v = q.get('v'); if (v) localStorage.setItem('boardView', v); return (v || localStorage.getItem('boardView')) && ['list', 'due'].includes(v || localStorage.getItem('boardView')) ? v || localStorage.getItem('boardView') : 'board'; }
 let drag = null;
@@ -85,7 +106,7 @@ export default {
     'col-edit'(b) { const id = b.dataset.id, was = $(`[data-form=col-edit][data-id="${id}"]`); document.querySelectorAll('[data-form=col-edit]').forEach((x) => x.remove()); if (!was) { openEdit(id); $('[data-form=col-edit] input').focus(); } },
     'col-new'() { const b = $('.newcol [data-act=col-new]'); if (b) b.outerHTML = columnNew(); const i = $('[data-form=col-new] input'); i.scrollIntoView({ block: 'nearest', inline: 'center' }); i.focus(); },
     async 'column-move'(b) { const cols = columnsOf(store.data), i = cols.findIndex((c) => c.id === b.dataset.id), [c] = cols.splice(i, 1); cols.splice(i + Number(b.dataset.by), 0, c); await saveOrder(cols); render(); const e = openEdit(c.id); if (e) e.scrollIntoView({ block: 'nearest', inline: 'center' }); },
-    async 'column-del'(b) { if (columnsOf(store.data).length < 3) { toast('Нужна хотя бы одна обычная колонка'); return; } if (confirm('Удалить колонку? Карточки останутся.')) { await store.remove('columns', b.dataset.id); render(); } },
+    async 'column-del'(b) { if (columnsOf(store.data).length < 3) { toast('Нужна хотя бы одна обычная колонка'); return; } const id = b.dataset.id, cols = columnsOf(store.data), c = byId(cols, id), left = cols.filter((x) => x.id !== id), to = byId(left, columnOf({ kind: 'work' }, left)); if (confirm(`Удалить стадию «${c.name}»? Задачи не пропадут, они перейдут в «${to.name}».`)) { await store.remove('columns', b.dataset.id); render(); } },
   },
   forms: {
     async task(v) { await store.save('tasks', { ...v, mins: Number(v.mins) || '' }); render(); toast('Добавлено'); },
@@ -104,11 +125,7 @@ export default {
       const text = v.text.trim(); if (!text) return; await flush(); const { col, rec, step } = talkOf(f.dataset.id);
       await store.save(col, { id: rec.id, comments: [...(rec.comments || []), { id: store.uid(), date: todayISO(), time: new Date().toTimeString().slice(0, 5), text, ...(step && { step }) }] }); render(); toast('Комментарий сохранён');
     },
-    async 'col-edit'(v, f) { const cols = columnsOf(store.data), name = v.name.trim(); if (!name) return; if (cols.some((c) => c.id !== f.dataset.id && norm(c.name) === norm(name))) throw new Error('Такая стадия уже есть'); await saveOrder(cols.map((c) => (c.id === f.dataset.id ? { ...c, name } : c))); render(); toast('Сохранено'); },
-    async 'col-new'(v) { if (!v.name.trim()) return; await addColumn(v.name.trim()); render(); toast('Стадия добавлена'); },
-    async columns(v) {
-      const cols = columnsOf(store.data).map((c) => ({ ...c, name: v['name:' + c.id].trim() || c.name })); await saveOrder(cols);
-      if (v.newName.trim()) await addColumn(v.newName.trim()); render(); toast('Сохранено');
-    },
+    async 'col-edit'(v, f) { const id = f.dataset.id, name = v.name.trim(); if (!name) return; if (taken(name, id)) throw new Error('Такая стадия уже есть'); await store.save('columns', { id, name }); render(); toast('Сохранено'); },
+    async 'col-new'(v) { if (!v.name.trim()) return; await addColumn(v.name.trim()); render(); toast('Стадия добавлена'); const i = $('.stageadd input'); if (i) i.focus(); },
   },
 };

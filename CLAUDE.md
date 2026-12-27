@@ -37,6 +37,7 @@
 | Хранение, синхронизация, загрузка файла | `js/core/store.js` |
 | Шифрование | `js/core/crypto.js` |
 | Поля, значки, шапка экрана | `js/core/ui.js`; поле «клиент» — `js/core/people.js` |
+| Подсказки при вводе вместо длинных списков | `js/core/suggest.js`: `data-people` у поля — поиск по картотеке, `data-long` у `<select>` — поле с поиском, если вариантов больше 12. `<datalist>` для клиентов не использовать |
 | Цвета и шрифты / карточки / меню / таблицы, доска, прайс | `css/base.css` / `blocks.css` / `nav.css` / `sections.css`; главная, календарь, съёмки, настройки — `screens.css`; раскладка под компьютер (сетка форм, блоки в 2–3 колонки) — `wide.css` |
 
 Разделы: `today calendar shoots board clients orgs finance price scripts certs reviews promos calc settings dups lock expenses search write`.

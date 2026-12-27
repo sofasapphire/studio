@@ -3,7 +3,7 @@ import { html, head, empty, contacts } from '../../core/ui.js';
 import { alive, byId, settingsOf, todayISO, fmtDate, days, daysBetween, nextBirthday, plural, loyaltyOf, moneyOf, ownPaid, clientKind, clientTypes, shootNote, recipientOf, certState, CERT_STATES, atLeast, stageOf, promosOf, promosDue, reviewsOf, fillPromo, scriptsFor, fillScript, SHOOT_COLOR, isReferral, referralsOf } from '../../rules/index.js';
 import { scriptBlock } from '../shoots/view.js';
 import { sourceSelect, groupSelect } from './view.js';
-import { clientName, peopleList } from '../../core/people.js';
+import { clientName } from '../../core/people.js';
 import { orgBlock } from '../orgs/view.js';
 const cash = (v) => Math.round(v).toLocaleString('ru-RU'), short = (iso) => (iso ? iso.split('-').reverse().join('.') : '—');
 export const MAX_PEOPLE = 5;
@@ -22,7 +22,7 @@ function contactPanel(d, c) {
   const kind = clientKind(c), org = kind === 'org', show = (k) => kind === 'person' || c[k] || (org && k === 'instagram');
   return html`<form data-form="client-quick" data-id="${c.id}" data-ref="${isReferral(c.source) ? 'yes' : 'no'}" class="panel quick"><div class="row"><h2>${{ org: 'Об организации', pair: 'Общее' }[kind] || 'Контакты'}</h2>${saved}</div>
     ${show('phone') ? row('Телефон', 'phone', c.phone, '+375', 'tel') : ''}${show('instagram') ? row('Instagram', 'instagram', c.instagram, '@ник или ссылка') : ''}${show('telegram') ? row('Telegram', 'telegram', c.telegram, '@ник или ссылка') : ''}${show('birthday') ? row('День рождения', 'birthday', c.birthday, '', 'date') : ''}<label class="crow"><span>Откуда</span>${sourceSelect(d, c.source)}</label>
-    <div class="for-ref"><label class="crow"><span>Кто посоветовал</span><input name="referrer" value="${clientName(d, c.referredBy)}" list="people" placeholder="Имя из картотеки" autocomplete="off"></label>${peopleList(d)}<div class="acts" data-referrer>${refLink(d, c.referredBy)}</div></div>
+    <div class="for-ref"><label class="crow"><span>Кто посоветовал</span><input name="referrer" value="${clientName(d, c.referredBy)}" data-people placeholder="Начни вводить имя" autocomplete="off"></label><div class="acts" data-referrer>${refLink(d, c.referredBy)}</div></div>
     ${org ? area('Условия', 'terms', c.terms, 'Цена, как платят, что отдавать', 2) : ''}${c.about ? area('Описание', 'about', c.about, 'Чем запомнился клиент', 2) : ''}${area('Заметки', 'note', c.note, 'Чем запомнились, пожелания, что учесть', 3)}</form>`;
 }
 // Одно поле переноса: клиент уходит в пару или к организации, пара — к организации.

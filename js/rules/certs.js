@@ -4,6 +4,7 @@ import { norm } from './dups.js';
 import { num, moneyOf } from './money.js';
 import { atLeast } from './stages.js';
 import { daysBetween } from './dates.js';
+export const CERT_NEW = { amount: 200, hours: 1 }; // новый сертификат: на любой вид съёмки, вид записывается, когда человек пришёл
 export const CERT_WARN = 30; // за сколько дней до конца срока напоминать
 // Сертификат действует полгода с даты покупки: то же число через шесть месяцев, а если его нет, последний день месяца.
 export function certUntil(iso) {

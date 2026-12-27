@@ -1,6 +1,6 @@
-import { html, head, field, select, empty, tabs } from '../../core/ui.js';
+import { html, head, field, empty, tabs } from '../../core/ui.js';
 import { clientField, clientName } from '../../core/people.js';
-import { alive, byId, certState, certStats, certGaps, certShoot, recipientOf, CERT_STATES, todayISO, certUntil, fmtDate, settingsOf, typesOf, num, norm } from '../../rules/index.js';
+import { alive, byId, certState, certStats, certGaps, certShoot, CERT_NEW, recipientOf, CERT_STATES, todayISO, certUntil, fmtDate, settingsOf, num, norm } from '../../rules/index.js';
 import { topRight } from '../today/view.js';
 const long = (iso) => fmtDate(iso, { day: 'numeric', month: 'short', year: 'numeric' }), cash = (v) => Math.round(v).toLocaleString('ru-RU');
 const typeName = (d, id) => (byId(d.types, id) || {}).name || '';
@@ -17,7 +17,7 @@ export function certsView(d, _, q) {
 }
 function certCard(d, c, cur) {
   const to = recipientOf(d, c), s = certShoot(d, c), self = to && to === c.buyerId, name = clientName(d, to) || c.recipient, open = !c.usedOn;
-  return html`<article class="card"><a href="#/cert/${c.id}"><b>${typeName(d, c.typeId) || 'Вид не указан'}</b><span class="pct">${num(c.amount) ? `${c.amount} ${cur}` : 'без суммы'}</span></a>
+  return html`<article class="card"><a href="#/cert/${c.id}"><b>${typeName(d, c.typeId) || 'Любая съёмка'}</b><span class="pct">${num(c.amount) ? `${c.amount} ${cur}` : 'без суммы'}</span></a>
     <dl class="pairs"><div><dt>Кто купил</dt><dd>${c.buyerId && clientName(d, c.buyerId) ? html`<a class="link" href="#/client/${c.buyerId}">${clientName(d, c.buyerId)}</a>` : 'не указан'}</dd></div><div><dt>${open ? 'Для кого' : 'Кто пришёл'}</dt><dd>${self ? 'себе' : to && clientName(d, to) ? html`<a class="link" href="#/client/${to}">${name}</a>` : name || 'не указан'}</dd></div></dl>
     <span class="sub">${[c.soldOn && 'куплен ' + long(c.soldOn), s && s.date ? 'съёмка ' + long(s.date) : c.usedOn ? 'использован ' + long(c.usedOn) : c.validUntil && 'до ' + long(c.validUntil)].filter(Boolean).join(' · ')}</span>
     <div class="chips">${s ? html`<a class="chip" href="#/shoot/${s.id}">Съёмка</a>` : ''}${open ? html`<a class="chip on" href="#/shoot/new?cert=${c.id}">Записать на съёмку</a><button class="chip" data-act="cert-used" data-id="${c.id}">Уже использован</button>` : ''}</div></article>`;
@@ -26,16 +26,15 @@ function statsView(d, x, cur) {
   const top = Math.max(1, ...x.types.map((t) => t.count)), pcs = (n) => `${n} шт.`;
   return html`<div class="cols3"><section class="panel"><h2>Кто приходит по подарку</h2><dl><div><dt>Пришли на съёмку</dt><dd>${x.came}</dd></div><div><dt>Из них новые клиенты</dt><dd>${x.fresh}</dd></div><div><dt>Вернулись за обычной съёмкой</dt><dd>${x.back.length}${x.came ? `, ${Math.round((x.back.length / x.came) * 100)}%` : ''}</dd></div></dl>
     ${x.back.length ? html`<p class="sub">Вернулись: ${x.back.map((p, i) => html`${i ? ', ' : ''}<a class="link" href="#/client/${p.id}">${clientName(d, p.id)}</a>`)}</p>` : ''}<p class="hint">Считаются сертификаты, привязанные к съёмке. Купленные себе сюда не входят.</p></section>
-  <section class="panel"><h2>Какие виды покупают</h2><div class="bars">${x.types.map((t) => html`<div class="brow"><span>${typeName(d, t.id) || 'Вид не указан'}</span><b>${pcs(t.count)}, ${cash(t.sum)} ${cur}</b><i class="bar"><i style="width:${(t.count / top) * 100}%"></i></i></div>`)}</div>${x.types.length ? '' : empty('Сертификатов пока нет.')}</section>
+  <section class="panel"><h2>Какие виды покупают</h2><div class="bars">${x.types.map((t) => html`<div class="brow"><span>${typeName(d, t.id) || 'Любая съёмка'}</span><b>${pcs(t.count)}, ${cash(t.sum)} ${cur}</b><i class="bar"><i style="width:${(t.count / top) * 100}%"></i></i></div>`)}</div>${x.types.length ? '' : empty('Сертификатов пока нет.')}</section>
   <section class="panel"><h2>Кто покупает</h2>${x.buyers.slice(0, 15).map((b) => html`<p class="row"><a class="link" href="#/client/${b.id}">${clientName(d, b.id)}</a><span>${pcs(b.count)}, ${cash(b.sum)} ${cur}</span></p>`)}${x.buyers.length ? '' : empty('Покупатели появятся, когда у сертификатов будут имена.')}</section></div>`;
 }
 export function certForm(d, id, q) {
-  const today = todayISO(), c = byId(d.certs, id) || { soldOn: today, validUntil: certUntil(today), buyerId: q.get('buyer') || '' }, cur = settingsOf(d).currency, s = certShoot(d, c), to = recipientOf(d, c);
+  const today = todayISO(), c = byId(d.certs, id) || { soldOn: today, validUntil: certUntil(today), amount: CERT_NEW.amount, buyerId: q.get('buyer') || '' }, cur = settingsOf(d).currency, s = certShoot(d, c), to = recipientOf(d, c);
   return html`${head(c.id ? 'Сертификат' : 'Новый сертификат', '', '#/certs')}<form data-form="cert" data-id="${c.id || ''}" class="panel">${c.id ? html`<p class="sub">${CERT_STATES[certState(c, today)]}</p>` : ''}
   ${clientField(d, 'Кто купил', 'buyer', c.buyerId)}
-  ${s ? html`<p class="row"><span>Кто пришёл: <a class="link" href="#/client/${to}">${clientName(d, to)}</a></span><a class="link" href="#/shoot/${s.id}">Съёмка</a></p>` : field(c.usedOn ? 'Кто пришёл' : 'Для кого', 'recipient', clientName(d, to) || c.recipient, { ph: c.usedOn ? 'Имя' : 'Можно оставить пустым', list: 'people' })}
-  ${select('Вид съёмки', 'typeId', c.typeId, [['', 'Выбрать'], ...typesOf(d).map((t) => [t.id, t.name])])}
-  ${select('Пакет', 'packageId', c.packageId, [['', 'На сумму'], ...alive(d.packages).map((p) => [p.id, `${p.name}${p.price ? `, ${p.price} ${cur}` : ''}`])])}${field(`Сумма, ${cur}`, 'amount', c.amount, { type: 'number', mode: 'decimal', min: 0 })}
+  ${s ? html`<p class="row"><span>Кто пришёл: <a class="link" href="#/client/${to}">${clientName(d, to)}</a></span><a class="link" href="#/shoot/${s.id}">Съёмка</a></p>` : field(c.usedOn ? 'Кто пришёл' : 'Для кого', 'recipient', clientName(d, to) || c.recipient, { ph: c.usedOn ? 'Имя' : 'Можно оставить пустым', people: true })}
+  <p class="hint">${c.id && typeName(d, c.typeId) ? `Вид съёмки: ${typeName(d, c.typeId)}.` : `На любой вид съёмки${c.id && !c.hours ? '' : `, ${CERT_NEW.hours} час`}.`}</p>${field(`Сумма, ${cur}`, 'amount', c.amount, { type: 'number', mode: 'decimal', min: 0 })}
   <div class="two">${field('Куплен', 'soldOn', c.soldOn, { type: 'date' })}${field('Действует до', 'validUntil', c.validUntil, { type: 'date' })}</div><p class="hint">Срок ставится сам: полгода с даты покупки. Его можно поправить.</p>${c.id && !s ? field('Использован', 'usedOn', c.usedOn, { type: 'date' }) : ''}${field('Заметка', 'note', c.note, { area: true })}<button class="btn">Сохранить</button></form>
   ${c.id ? '' : html`<p class="hint">Покупателю сертификат сразу засчитается к скидке как одна съёмка. Получателю засчитается сама съёмка.</p>`}
   ${c.id ? html`<p class="foot">${c.usedOn ? html`<span></span>` : html`<a class="link" href="#/shoot/new?cert=${c.id}">Записать на съёмку</a>`}<button class="link danger" data-act="del" data-col="certs" data-id="${c.id}" data-to="#/certs">Удалить</button></p>` : ''}`;

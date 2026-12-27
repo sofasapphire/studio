@@ -15,9 +15,9 @@ export function reviewForm(d, id, q) {
   const s = byId(d.shoots, q.get('shoot')), r = byId(d.reviews, id) || { date: todayISO(), shootId: s ? s.id : '', name: s ? clientName(d, s.clientId) : '', clientId: s ? s.clientId : '', kind: s ? (byId(d.types, s.typeId) || {}).name : '' };
   const back = byId(d.clients, q.get('client')) ? `#/client/${q.get('client')}` : '#/reviews';
   return html`${head(r.id ? 'Отзыв' : 'Новый отзыв', '', back)}<form data-form="review" data-id="${r.id || ''}" data-shoot="${r.shootId || ''}" data-client="${reviewClient(d, r)}" data-back="${back}" class="panel">
-  ${field('Имя', 'name', r.name, { required: true, list: 'people', ph: 'Как подписать отзыв' })}${field('Вид съёмки', 'kind', r.kind, { list: 'kinds', ph: 'Например, свадьба в Бресте' })}${field('Дата', 'date', r.date, { type: 'date' })}
+  ${field('Имя', 'name', r.name, { required: true, people: true, ph: 'Как подписать отзыв' })}${field('Вид съёмки', 'kind', r.kind, { list: 'kinds', ph: 'Например, свадьба в Бресте' })}${field('Дата', 'date', r.date, { type: 'date' })}
   <label class="field"><span>Отзыв</span><textarea name="text" rows="7" required>${r.text || ''}</textarea></label>
   <label class="tick"><input type="checkbox" name="onSite" ${r.onSite ? 'checked' : ''}> Уже на сайте</label><button class="btn">Сохранить</button>
-  <datalist id="people">${alive(d.clients).map((c) => html`<option value="${c.name}">`)}</datalist><datalist id="kinds">${typesOf(d).map((t) => html`<option value="${t.name}">`)}</datalist></form>
+  <datalist id="kinds">${typesOf(d).map((t) => html`<option value="${t.name}">`)}</datalist></form>
   ${r.id ? html`<p class="foot"><span></span><button class="link danger" data-act="del" data-col="reviews" data-id="${r.id}" data-to="${back}">Удалить</button></p>` : ''}`;
 }

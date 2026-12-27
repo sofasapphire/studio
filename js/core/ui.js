@@ -46,8 +46,8 @@ export const icon = (n) => new Raw(`<svg viewBox="0 0 24 24" aria-hidden="true">
 export const themeButton = () => html`<button type="button" class="ib theme" aria-label="Сменить тему: светлая или чёрная">${icon('sun')}${icon('moon')}</button>`;
 export const field = (label, name, value, o = {}) => html`<label class="field"><span>${label}</span>
   ${o.area ? html`<textarea name="${name}" rows="${o.rows || 3}" placeholder="${o.ph || ''}">${value ?? ''}</textarea>`
-    : html`<input name="${name}" type="${o.type || 'text'}" value="${value ?? ''}" placeholder="${o.ph || ''}" ${o.required ? 'required' : ''} inputmode="${o.mode || ''}" list="${o.list || ''}" autocomplete="${o.ac || 'off'}" step="any" min="${o.min ?? ''}">`}</label>`;
-export const select = (label, name, value, options) => html`<label class="field"><span>${label}</span><select name="${name}">
+    : html`<input name="${name}" type="${o.type || 'text'}" value="${value ?? ''}" placeholder="${o.ph || ''}" ${o.required ? 'required' : ''} inputmode="${o.mode || ''}" ${o.list ? html`list="${o.list}"` : ''} ${o.people ? 'data-people' : ''} autocomplete="${o.ac || 'off'}" step="any" min="${o.min ?? ''}">`}</label>`;
+export const select = (label, name, value, options, long) => html`<label class="field"><span>${label}</span><select name="${name}" ${long ? 'data-long' : ''}>
   ${options.map(([v, t]) => html`<option value="${v}" ${v === (value || '') ? 'selected' : ''}>${t}</option>`)}</select></label>`;
 export const isWide = () => matchMedia('(min-width:900px)').matches;
 export const tabs = (items, now) => html`<div class="seg">${items.map(([k, t, href, n]) => html`<a href="${href}" class="${k === now ? 'on' : ''}">${t}${n == null ? '' : html` <small>${n}</small>`}</a>`)}</div>`;

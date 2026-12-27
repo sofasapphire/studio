@@ -1,5 +1,5 @@
 import { tabs, html, head, field, select, empty, icon, HUES } from '../../core/ui.js';
-import { clientField, clientName, peopleList } from '../../core/people.js';
+import { clientField, clientName } from '../../core/people.js';
 import { KINDS, DURATIONS, kindOf, kindName, kindColor, alive, byId, columnsOf, boardCards, columnOf, dueOf, dueColumns, duePill, norm, CONTENT_COLOR, STAGES, todayISO, fmtDate, settingsOf, deadlineOf, atLeast, SHOOT_COLOR } from '../../rules/index.js';
 import { chatBox, chatOpen } from '../../core/chat.js';
 import { topRight } from '../today/view.js';
@@ -49,13 +49,13 @@ const shootOptions = (d, id) => [['', 'Не связано'], ...alive(d.shoots)
 export function taskCard(d, id) {
   const t = byId(d.tasks, id); if (!t) return html`${head('Задача', '', '#/board')}${empty('Задача не найдена.')}`;
   const cols = columnsOf(d), col = columnOf(t, cols), today = todayISO(), checks = t.checks || [], ready = checks.filter((x) => x.done).length, doing = cols.find((c) => c.id === 'c-doing');
-  const line = (name, body) => html`<div class="crow"><span>${name}</span><div>${body}</div></div>`, sel = (name, value, options) => html`<select name="${name}">${options.map(([v, n]) => html`<option value="${v}" ${v === (value || '') ? 'selected' : ''}>${n}</option>`)}</select>`;
+  const line = (name, body) => html`<div class="crow"><span>${name}</span><div>${body}</div></div>`, sel = (name, value, options, long) => html`<select name="${name}" ${long ? 'data-long' : ''}>${options.map(([v, n]) => html`<option value="${v}" ${v === (value || '') ? 'selected' : ''}>${n}</option>`)}</select>`;
   return html`${head('Задача', html`<button type="button" class="ib hotbtn ${t.hot ? 'on' : ''}" data-act="task-hot" data-id="${id}" aria-pressed="${!!t.hot}" aria-label="Важная задача" title="Важная задача">${icon('fire')}</button><button type="button" class="ib" data-act="del" data-col="tasks" data-id="${id}" data-to="#/board" aria-label="Удалить задачу" title="Удалить задачу">${icon('trash')}</button>`, '#/board')}
   <div class="tcard"><div class="tmain">
     <form data-form="task-quick" data-id="${id}"><section class="panel"><textarea class="ttitle" name="title" rows="1" aria-label="Название">${t.title}</textarea><textarea class="tnote" name="note" rows="3" aria-label="Описание" placeholder="Добавить описание">${t.note || ''}</textarea></section>
     <section class="panel">${line('Стадия', sel('columnId', col, cols.map((c) => [c.id, c.name])))}${line('Крайний срок', html`<div class="tdue"><input type="date" name="date" value="${t.date || ''}" aria-label="Крайний срок"><input type="time" name="time" value="${t.time || ''}" aria-label="Время"></div><span data-pill>${pill(t, today)}</span>`)}
-      ${line('Вид', sel('kind', kindOf(t), KINDS.map(([k, n]) => [k, n])))}${line('Клиент', html`<input name="client" value="${clientName(d, t.clientId) || ''}" list="people" autocomplete="off" placeholder="Не указан" aria-label="Клиент">${t.clientId ? html`<a class="link" href="#/client/${t.clientId}">Открыть карточку</a>` : ''}`)}${peopleList(d)}
-      ${line('Съёмка', html`${sel('shootId', t.shootId, shootOptions(d, t.shootId))}${byId(d.shoots, t.shootId) ? html`<a class="link" href="#/shoot/${t.shootId}">Открыть съёмку</a>` : ''}`)}${line('Займёт', sel('mins', String(t.mins || ''), DURATIONS))}<p class="sub saved" data-saved role="status"></p></section></form>
+      ${line('Вид', sel('kind', kindOf(t), KINDS.map(([k, n]) => [k, n])))}${line('Клиент', html`<input name="client" value="${clientName(d, t.clientId) || ''}" data-people autocomplete="off" placeholder="Не указан" aria-label="Клиент">${t.clientId ? html`<a class="link" href="#/client/${t.clientId}">Открыть карточку</a>` : ''}`)}
+      ${line('Съёмка', html`${sel('shootId', t.shootId, shootOptions(d, t.shootId), true)}${byId(d.shoots, t.shootId) ? html`<a class="link" href="#/shoot/${t.shootId}">Открыть съёмку</a>` : ''}`)}${line('Займёт', sel('mins', String(t.mins || ''), DURATIONS))}<p class="sub saved" data-saved role="status"></p></section></form>
     <section class="panel"><div class="row"><h2>Чек-лист</h2>${checks.length ? html`<span class="sub">${ready} из ${checks.length}</span>` : ''}</div>${checks.length ? html`<span class="bar"><i style="width:${Math.round((ready / checks.length) * 100)}%"></i></span>` : ''}
       ${checks.map((x) => html`<div class="citem ${x.done ? 'is-done' : ''}"><label class="tick"><input type="checkbox" data-check="${x.id}" data-id="${id}" ${x.done ? 'checked' : ''}><b>${x.text}</b></label><button type="button" class="ib" data-act="check-del" data-id="${id}" data-check-id="${x.id}" aria-label="Удалить пункт: ${x.text}">×</button></div>`)}
       <form data-form="check-add" data-id="${id}" class="inline"><input name="text" required placeholder="Добавить пункт" aria-label="Добавить пункт" autocomplete="off"><button class="btn small ghost">Добавить</button></form></section>
@@ -66,7 +66,7 @@ export function taskForm(d, q) {
   const t = { kind: q.get('kind') || (q.has('promise') ? 'promise' : 'work'), time: q.get('time') || '', shootId: q.get('shoot') || '', clientId: q.get('client') || (byId(d.shoots, q.get('shoot')) || {}).clientId, date: q.get('date') || '' }, cols = columnsOf(d);
   return html`${head('Новая задача', '', '#/board')}<div class="seg"><a class="on">Дело или встреча</a><a href="#/shoot/new?date=${t.date}&time=${t.time}">Съёмка</a></div><form data-form="card" class="panel">${field('Название задачи', 'title', '', { required: true })}${field('Описание', 'note', '', { area: true, ph: 'Необязательно' })}
   ${select('Вид', 'kind', kindOf(t), KINDS.map(([k, n]) => [k, n]))}
-  ${clientField(d, 'Клиент', 'client', t.clientId, { ph: 'Необязательно' })}${select('Съёмка', 'shootId', t.shootId, shootOptions(d, t.shootId))}
+  ${clientField(d, 'Клиент', 'client', t.clientId, { ph: 'Необязательно' })}${select('Съёмка', 'shootId', t.shootId, shootOptions(d, t.shootId), true)}
   <div class="two">${field('Крайний срок', 'date', t.date, { type: 'date' })}${field('Время', 'time', t.time, { type: 'time' })}</div>${select('Сколько займёт', 'mins', String(t.mins || ''), DURATIONS)}${select('Стадия', 'columnId', '', [['', 'Сама подберётся'], ...cols.map((c) => [c.id, c.name])])}
   <button class="btn">Создать</button></form>`;
 }

@@ -21,6 +21,7 @@
 | Этапы съёмки | `js/rules/stages.js` |
 | Настройки по умолчанию | `js/rules/settings.js` |
 | Задачи: список, канбан, сроки, карточка (образец — Битрикс24); контент на доске | `js/rules/board.js`, `js/sections/board/` |
+| Стадии канбана: карандаш в заголовке колонки, «+ Стадия», экран `#/columns` | `columnEdit`, `columnNew`, `columnsView` в `js/sections/board/view.js` |
 | Комментарии к задачам, публикациям, съёмкам | `js/core/chat.js`, `talkOf` в `js/sections/board/index.js` |
 | Стрелка «Назад» ведёт на предыдущий экран | `walk`, `go`, `goBack` в `js/core/router.js` |
 | Контент-план, шаги подготовки, приём плана из `content.json` | `js/rules/content.js`, `js/sections/content/`, `pullPlan` в `js/core/store.js` |

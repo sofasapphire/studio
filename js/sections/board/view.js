@@ -5,7 +5,7 @@ import { chatBox, chatOpen } from '../../core/chat.js';
 import { topRight } from '../today/view.js';
 const dur = (m) => (m < 60 ? `${m} мин` : `${String(m / 60).replace('.', ',')} ч`);
 const DONE = '#a6dc5a', DUE_HUE = { late: '#ff8a85', today: '#c3e06a', week: '#5cc8f2', next: '#7ddbe0', later: '#a9bdf7', none: '#c6c8d2', done: DONE };
-const column = ({ id, act, name, hue, cards, add }) => html`<section class="col" data-drop="${act}" data-col="${id}" style="--h:${hue}"><h2>${name}<small>${cards.length}</small></h2>${add ? html`<button type="button" class="quick-add" data-act="quick" data-col="${id}" data-by="${act}" aria-label="Быстрая задача: ${name}">+</button>` : ''}${cards}</section>`;
+const column = ({ id, act, name, hue, cards, add, edit }) => html`<section class="col" data-drop="${act}" data-col="${id}" style="--h:${hue}"><h2>${name}<span><small>${cards.length}</small>${edit ? html`<button type="button" data-act="col-edit" data-id="${id}" aria-label="Изменить стадию: ${name}" title="Изменить стадию">${icon('pencil')}</button>` : ''}</span></h2>${add ? html`<button type="button" class="quick-add" data-act="quick" data-col="${id}" data-by="${act}" aria-label="Быстрая задача: ${name}">+</button>` : ''}${cards}</section>`;
 const VIEWS = [['list', 'Список'], ['board', 'Канбан'], ['due', 'Сроки']], KINDTABS = [['all', 'Все', ''], ['work', 'Рабочие', '/work'], ['content', 'Контент', '/content'], ['personal', 'Личные', '/personal'], ['shoots', 'Съёмки', '/shoots']];
 // view — «list», «board» или «due», выбор помнит index.js.
 export function boardView(d, tab, view, find) {
@@ -13,11 +13,11 @@ export function boardView(d, tab, view, find) {
   const cards = shoots ? [] : boardCards(d, cols, now, today), late = cards.filter((c) => dueOf(c, today) === 'late').length, add = !content;
   const body = shoots ? html`<div class="board">${shootColumns(d, today)}</div>` : view === 'list' ? taskList(d, cards, cols, today)
     : html`<div class="board">${view === 'due' ? dueColumns(today).map(([id, name]) => column({ id, act: 'due', name, hue: DUE_HUE[id], add: add && !['late', 'done'].includes(id), cards: last(cards.filter((c) => dueOf(c, today) === id), id === 'done').map((c) => taskTile(d, c, today)) }))
-      : cols.filter((c) => !content || c.id !== 'c-promise' || cards.some((x) => x.col === c.id)).map((c, i) => column({ id: c.id, act: 'task', name: c.name, hue: c.done ? DONE : HUES[i % HUES.length], add: add && !c.done, cards: last(cards.filter((t) => t.col === c.id), c.done).map((t) => taskTile(d, t, today)) }))}</div>`;
+      : cols.filter((c) => !content || c.id !== 'c-promise' || cards.some((x) => x.col === c.id)).map((c, i) => column({ id: c.id, act: 'task', name: c.name, hue: c.done ? DONE : HUES[i % HUES.length], add: add && !c.done, edit: true, cards: last(cards.filter((t) => t.col === c.id), c.done).map((t) => taskTile(d, t, today)) }))}${view === 'board' ? html`<section class="col newcol"><button type="button" class="btn small ghost" data-act="col-new">+ Новая стадия</button></section>` : ''}</div>`;
   return html`${head('Задачи', html`${topRight()}${shoots ? '' : html`<a class="btn small" href="${content ? '#/post/new' : `#/task/new${now === 'personal' ? '?kind=personal' : ''}`}">Создать</a>`}`)}
-  <div class="tbar">${shoots ? '' : tabs(VIEWS.map(([k, n]) => [k, n, `#/board${path}?v=${k}`]), view)}<input type="search" data-find value="${find}" placeholder="Поиск по задачам" aria-label="Поиск по задачам">${late ? html`<a class="late" href="#/board${path}?v=due">Просрочены <b>${late}</b></a>` : ''}</div>
+  <div class="tbar">${shoots ? '' : tabs(VIEWS.map(([k, n]) => [k, n, `#/board${path}?v=${k}`]), view)}<input type="search" data-find value="${find}" placeholder="Поиск по задачам" aria-label="Поиск по задачам">${!shoots && view !== 'due' ? html`<a class="btn small ghost" href="#/columns">Настроить стадии</a>${view === 'board' ? html`<button type="button" class="btn small ghost" data-act="col-new">+ Стадия</button>` : ''}` : ''}${late ? html`<a class="late" href="#/board${path}?v=due">Просрочены <b>${late}</b></a>` : ''}</div>
   <div class="chips scroll tkinds">${KINDTABS.map(([k, n, p]) => html`<a class="chip ${k === now ? 'on' : ''}" href="#/board${p}">${n}</a>`)}</div>
-  ${cards.some((c) => c.kind === 'content') && !content ? html`<p class="hint">Контент здесь на две недели вперёд. <a class="link" href="#/board/content">Весь план</a></p>` : ''}${body}${!shoots && view === 'board' ? html`<a class="link" href="#/columns">Настроить стадии</a>` : ''}`;
+  ${cards.some((c) => c.kind === 'content') && !content ? html`<p class="hint">Контент здесь на две недели вперёд. <a class="link" href="#/board/content">Весь план</a></p>` : ''}${body}`;
 }
 const last = (list, done) => (done ? list.slice(-20).reverse() : list);
 const color = (d, k) => (k === 'content' ? CONTENT_COLOR : kindColor(d, k)), label = (k) => (k === 'content' ? 'Контент' : kindName(k));
@@ -25,7 +25,7 @@ export const pill = (t, today) => { const [text, cls] = duePill(t, today); retur
 const extras = (t) => html`${t.checks && t.checks.length ? html`<span>${icon('check')}${t.checks.filter((x) => x.done).length}/${t.checks.length}</span>` : ''}${t.talk ? html`<span>${icon('chat')}${t.talk}</span>` : ''}${t.mins ? html`<span>${dur(t.mins)}</span>` : ''}`;
 const fire = (t) => (t.hot ? html`<span class="hot" title="Важно">${icon('fire')}</span>` : '');
 // На телефоне перетаскивать неудобно: следующая стадия одной кнопкой рядом со сроком. Остальные стадии — внутри карточки.
-const nextStage = (d, t) => { if (t.done) return ''; const cols = columnsOf(d), doing = cols.find((c) => c.id === 'c-doing'), to = doing && t.col !== doing.id ? doing : cols.find((c) => c.done); return to ? html`<button type="button" class="tonext phone-only" data-act="tile-next" data-id="${t.id}" data-to="${to.id}">${to.done ? 'Готово' : 'В работу'}</button>` : ''; };
+const nextStage = (d, t) => { if (t.done) return ''; const cols = columnsOf(d), rest = cols.slice(cols.findIndex((c) => c.id === t.col) + 1), to = rest.find((c) => !c.done && !(t.col === 'c-promise' && c.id === 'c-todo')) || cols.find((c) => c.done); return to ? html`<button type="button" class="tonext phone-only" data-act="tile-next" data-id="${t.id}" data-to="${to.id}">${to.id === 'c-doing' && to.name === 'В работе' ? 'В работу' : to.name}</button>` : ''; };
 const taskTile = (d, t, today) => html`<article class="card kind ${t.done ? 'is-done' : ''}" draggable="true" data-card="${t.id}" data-text="${norm(`${t.title} ${t.about || ''} ${clientName(d, t.clientId) || ''}`)}" style="--c:${color(d, t.kind)}"><a class="whole" href="${t.href}"><b>${t.title}</b>${fire(t)}</a>
   ${t.about ? html`<p class="sub">${t.about}</p>` : ''}${t.clientId ? html`<p class="sub">${clientName(d, t.clientId)}</p>` : ''}${t.kind === 'work' ? '' : html`<p class="tags"><i>${label(t.kind)}</i></p>`}<p class="tfoot">${pill(t, today)}${extras(t)}${nextStage(d, t)}</p>${chatOpen(t.id)}</article>`;
 function taskList(d, cards, cols, today) {
@@ -45,6 +45,13 @@ function shootColumns(d, today) {
   }) }));
 }
 const shootOptions = (d, id) => [['', 'Не связано'], ...alive(d.shoots).filter((s) => s.id === id || (!s.cancelled && s.stage !== 'done')).sort((a, b) => ((a.date || '') < (b.date || '') ? 1 : -1)).map((s) => [s.id, `${clientName(d, s.clientId) || 'Без клиента'}${s.date ? ', ' + fmtDate(s.date) : ''}`])];
+// Правка стадии прямо на доске: открывается под заголовком колонки.
+export function columnEdit(d, id) {
+  const cols = columnsOf(d), i = cols.findIndex((c) => c.id === id), c = cols[i];
+  const step = (by, name, text, off) => html`<button type="button" class="btn small ghost" data-act="column-move" data-id="${id}" data-by="${by}" ${off ? 'disabled' : ''} aria-label="${name}">${text}</button>`;
+  return html`<form data-form="col-edit" data-id="${id}" class="quick-form"><input name="name" value="${c.name}" required aria-label="Название стадии" autocomplete="off"><button class="btn small">Сохранить</button><div class="colmove">${step(-1, 'Передвинуть левее', '←', !i)}${step(1, 'Передвинуть правее', '→', i === cols.length - 1)}</div>${c.done ? html`<span class="sub">Сюда попадают готовые задачи</span>` : html`<button type="button" class="link danger" data-act="column-del" data-id="${id}">Удалить стадию</button>`}</form>`;
+}
+export const columnNew = () => html`<form data-form="col-new" class="quick-form"><input name="name" required placeholder="Название стадии" aria-label="Название новой стадии" autocomplete="off"><button class="btn small">Добавить</button></form>`;
 // Карточка задачи: всё правится на месте и сохраняется само. Слева описание, поля и чек-лист, справа комментарии.
 export function taskCard(d, id) {
   const t = byId(d.tasks, id); if (!t) return html`${head('Задача', '', '#/board')}${empty('Задача не найдена.')}`;

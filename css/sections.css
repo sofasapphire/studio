@@ -49,4 +49,6 @@
 .talk-open{position:relative;z-index:1;display:block;width:100%;text-align:left;border:0;border-radius:8px;background:var(--bg);color:var(--muted);font-size:13px;padding:8px 10px;margin-top:8px}.talk-open:hover{background:var(--tint);color:var(--ink)}:is(.card,.trow) .inline{position:relative;z-index:1;display:grid;gap:6px}:is(.card,.trow) .inline textarea{min-height:44px;field-sizing:content}:is(.card,.trow) .inline .btn{justify-self:start;padding:7px 14px;font-size:14px}.trow .talk-open{max-width:320px;padding:5px 10px;margin-top:6px}
 #main .pcard .tchat{position:static;min-height:0}
 
+/* правка стадий прямо на доске */
+.col h2{align-items:center}.col h2 span{display:flex;align-items:center;gap:2px}.col h2 button{display:grid;place-items:center;width:32px;height:32px;margin:-7px -4px -7px 0;padding:0;border:0;background:none;color:inherit;opacity:.7;cursor:pointer}.col h2 button:hover{opacity:1}.col h2 svg{width:17px;height:17px}.colmove{display:grid;grid-template-columns:1fr 1fr;gap:6px}.quick-form .link{padding:6px 0}.newcol .btn{margin:0;white-space:nowrap}
 .tonext{position:relative;z-index:1;margin-left:auto;border:1px solid var(--edge);border-radius:99px;background:var(--card);color:var(--accent);padding:6px 12px;font-size:13px}

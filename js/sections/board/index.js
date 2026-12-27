@@ -7,7 +7,7 @@ import { resolveClient } from '../../core/people.js';
 import { byId, columnsOf, columnOf, dueDate, norm, todayISO } from '../../rules/index.js';
 import { setStage } from '../shoots/index.js';
 import { moveContent } from '../content/index.js';
-import { boardView, taskForm, taskCard, columnsView, pill } from './view.js';
+import { boardView, taskForm, taskCard, columnsView, columnEdit, columnNew, pill } from './view.js';
 const isDone = (columnId) => !!(columnsOf(store.data).find((c) => c.id === columnId) || {}).done;
 const patch = (id, v) => (id.startsWith('content:') ? moveContent(id.slice(8), v) : store.save('tasks', { id, ...v }));
 // kind: stage — этап съёмки, due — срок, task — стадия задачи.
@@ -45,6 +45,12 @@ function talkOf(key) {
   return { col, rec: byId(store.data[col], id), step };
 }
 async function saveOrder(cols) { for (const [i, c] of cols.entries()) await store.save('columns', { id: c.id, name: c.name, done: !!c.done, order: i + 1 }); }
+// Новая стадия встаёт перед «Готово».
+async function addColumn(name) {
+  const cols = columnsOf(store.data); if (cols.some((c) => norm(c.name) === norm(name))) throw new Error('Такая стадия уже есть');
+  const at = cols.findIndex((c) => c.done); cols.splice(at < 0 ? cols.length : at, 0, { id: store.uid(), name }); await saveOrder(cols);
+}
+const openEdit = (id) => { const b = $(`[data-act=col-edit][data-id="${id}"]`); if (b) b.closest('h2').insertAdjacentHTML('afterend', columnEdit(store.data, id)); return b; };
 // Доска или список: последний выбор запоминается на устройстве.
 function viewOf(q) { const v = q.get('v'); if (v) localStorage.setItem('boardView', v); return (v || localStorage.getItem('boardView')) && ['list', 'due'].includes(v || localStorage.getItem('boardView')) ? v || localStorage.getItem('boardView') : 'board'; }
 let drag = null;
@@ -76,7 +82,9 @@ export default {
     'talk-open'(b) { b.outerHTML = html`${chatForm(b.dataset.id)}`; const f = [...document.querySelectorAll('[data-form=task-talk]')].find((x) => x.dataset.id === b.dataset.id); f.text.focus(); },
     async 'talk-del'(b) { if (!confirm('Удалить комментарий?')) return; await flush(); const { col, rec } = talkOf(b.dataset.id); await store.save(col, { id: rec.id, comments: rec.comments.filter((x) => x.id !== b.dataset.com) }); render(); },
     async 'task-done'(b) { const t = byId(store.data.tasks, b.dataset.id); await store.save('tasks', { id: t.id, done: !t.done }); render(); },
-    async 'column-move'(b) { const cols = columnsOf(store.data), i = cols.findIndex((c) => c.id === b.dataset.id), [c] = cols.splice(i, 1); cols.splice(i + Number(b.dataset.by), 0, c); await saveOrder(cols); render(); },
+    'col-edit'(b) { const id = b.dataset.id, was = $(`[data-form=col-edit][data-id="${id}"]`); document.querySelectorAll('[data-form=col-edit]').forEach((x) => x.remove()); if (!was) { openEdit(id); $('[data-form=col-edit] input').focus(); } },
+    'col-new'() { const b = $('.newcol [data-act=col-new]'); if (b) b.outerHTML = columnNew(); const i = $('[data-form=col-new] input'); i.scrollIntoView({ block: 'nearest', inline: 'center' }); i.focus(); },
+    async 'column-move'(b) { const cols = columnsOf(store.data), i = cols.findIndex((c) => c.id === b.dataset.id), [c] = cols.splice(i, 1); cols.splice(i + Number(b.dataset.by), 0, c); await saveOrder(cols); render(); const e = openEdit(c.id); if (e) e.scrollIntoView({ block: 'nearest', inline: 'center' }); },
     async 'column-del'(b) { if (columnsOf(store.data).length < 3) { toast('Нужна хотя бы одна обычная колонка'); return; } if (confirm('Удалить колонку? Карточки останутся.')) { await store.remove('columns', b.dataset.id); render(); } },
   },
   forms: {
@@ -96,9 +104,11 @@ export default {
       const text = v.text.trim(); if (!text) return; await flush(); const { col, rec, step } = talkOf(f.dataset.id);
       await store.save(col, { id: rec.id, comments: [...(rec.comments || []), { id: store.uid(), date: todayISO(), time: new Date().toTimeString().slice(0, 5), text, ...(step && { step }) }] }); render(); toast('Комментарий сохранён');
     },
+    async 'col-edit'(v, f) { const cols = columnsOf(store.data), name = v.name.trim(); if (!name) return; if (cols.some((c) => c.id !== f.dataset.id && norm(c.name) === norm(name))) throw new Error('Такая стадия уже есть'); await saveOrder(cols.map((c) => (c.id === f.dataset.id ? { ...c, name } : c))); render(); toast('Сохранено'); },
+    async 'col-new'(v) { if (!v.name.trim()) return; await addColumn(v.name.trim()); render(); toast('Стадия добавлена'); },
     async columns(v) {
       const cols = columnsOf(store.data).map((c) => ({ ...c, name: v['name:' + c.id].trim() || c.name })); await saveOrder(cols);
-      if (v.newName.trim()) await store.save('columns', { name: v.newName.trim(), order: cols.length + 0.5 - (cols.at(-1).done ? 1 : 0) }); render(); toast('Сохранено');
+      if (v.newName.trim()) await addColumn(v.newName.trim()); render(); toast('Сохранено');
     },
   },
 };
